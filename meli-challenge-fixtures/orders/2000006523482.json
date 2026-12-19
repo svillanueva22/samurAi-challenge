@@ -1,0 +1,86 @@
+{
+  "id": 2000006523482,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T08:38:00.000-04:00",
+  "date_closed": "2026-10-20T08:40:00.000-04:00",
+  "last_updated": "2026-10-20T08:40:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 9800,
+  "paid_amount": 9800,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000004",
+        "title": "Gorra trucker negra",
+        "category_id": "MLA1077",
+        "variation_id": null,
+        "seller_custom_field": "GOR-001",
+        "seller_sku": "GOR-001",
+        "variation_attributes": [],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 1,
+      "unit_price": 9800,
+      "full_unit_price": 9800,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 1274.0,
+      "listing_type_id": "gold_special"
+    }
+  ],
+  "payments": [
+    {
+      "id": 71801823908,
+      "order_id": 2000006523482,
+      "payer_id": 1877654320,
+      "payment_method_id": "visa",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 9800,
+      "total_paid_amount": 9800,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T08:38:00.000-04:00",
+      "date_approved": "2026-10-20T08:40:00.000-04:00",
+      "date_last_modified": "2026-10-20T08:40:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44002
+  },
+  "buyer": {
+    "id": 1877654320,
+    "nickname": "FEDE_GOMEZ"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44002,
+    "status": "ready_to_ship",
+    "logistic_type": "cross_docking",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Córdoba"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

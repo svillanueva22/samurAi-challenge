@@ -1,0 +1,86 @@
+{
+  "id": 2000006523485,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T10:19:00.000-04:00",
+  "date_closed": "2026-10-20T10:20:03.000-04:00",
+  "last_updated": "2026-10-20T10:20:03.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 32500,
+  "paid_amount": 32500,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000007",
+        "title": "Botella térmica 500ml acero",
+        "category_id": "MLA431414",
+        "variation_id": null,
+        "seller_custom_field": "BOT-500",
+        "seller_sku": "BOT-500",
+        "variation_attributes": [],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 1,
+      "unit_price": 32500,
+      "full_unit_price": 32500,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 4225.0,
+      "listing_type_id": "gold_special"
+    }
+  ],
+  "payments": [
+    {
+      "id": 71445662585,
+      "order_id": 2000006523485,
+      "payer_id": 2100334455,
+      "payment_method_id": "account_money",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 32500,
+      "total_paid_amount": 32500,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T10:19:00.000-04:00",
+      "date_approved": "2026-10-20T10:20:03.000-04:00",
+      "date_last_modified": "2026-10-20T10:20:03.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44005
+  },
+  "buyer": {
+    "id": 2100334455,
+    "nickname": "CAROLINA_P"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44005,
+    "status": "ready_to_ship",
+    "logistic_type": "self_service",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "La Plata"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

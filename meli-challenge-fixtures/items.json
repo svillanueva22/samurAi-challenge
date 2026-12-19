@@ -1,0 +1,584 @@
+[
+  {
+    "id": "MLA1100000001",
+    "site_id": "MLA",
+    "title": "Remera lisa algodón",
+    "seller_id": 468424240,
+    "category_id": "MLA109042",
+    "price": 18500,
+    "base_price": 18500,
+    "currency_id": "ARS",
+    "available_quantity": 16,
+    "sold_quantity": 35,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_special",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000001-remera-lisa-algodón-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": null,
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      }
+    ],
+    "variations": [
+      {
+        "id": 111001,
+        "price": 18500,
+        "available_quantity": 10,
+        "sold_quantity": 40,
+        "seller_custom_field": "REM-NEG-M",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "M"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "REM-NEG-M"
+          }
+        ],
+        "picture_ids": [
+          "216739-111001"
+        ]
+      },
+      {
+        "id": 111002,
+        "price": 18500,
+        "available_quantity": 6,
+        "sold_quantity": 1,
+        "seller_custom_field": "REM-NEG-L",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "L"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "REM-NEG-L"
+          }
+        ],
+        "picture_ids": [
+          "877572-111002"
+        ]
+      }
+    ],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000002",
+    "site_id": "MLA",
+    "title": "Remera negra talle M - Envío gratis",
+    "seller_id": 468424240,
+    "category_id": "MLA109042",
+    "price": 21900,
+    "base_price": 21900,
+    "currency_id": "ARS",
+    "available_quantity": 10,
+    "sold_quantity": 31,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_pro",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000002-remera-negra-talle-m---envío-gratis-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": true,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": "REM-NEG-M",
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      },
+      {
+        "id": "SELLER_SKU",
+        "name": "SKU",
+        "value_id": null,
+        "value_name": "REM-NEG-M"
+      }
+    ],
+    "variations": [],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000003",
+    "site_id": "MLA",
+    "title": "Remera negra premium",
+    "seller_id": 468424240,
+    "category_id": "MLA109042",
+    "price": 17900,
+    "base_price": 17900,
+    "currency_id": "ARS",
+    "available_quantity": 16,
+    "sold_quantity": 94,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_special",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000003-remera-negra-premium-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": null,
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      }
+    ],
+    "variations": [
+      {
+        "id": 333001,
+        "price": 17900,
+        "available_quantity": 10,
+        "sold_quantity": 14,
+        "seller_custom_field": "REM-NEG-M",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "M"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "REM-NEG-M"
+          }
+        ],
+        "picture_ids": [
+          "246316-333001"
+        ]
+      },
+      {
+        "id": 333002,
+        "price": 17900,
+        "available_quantity": 6,
+        "sold_quantity": 6,
+        "seller_custom_field": "REM-NEG-L",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "L"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "REM-NEG-L"
+          }
+        ],
+        "picture_ids": [
+          "809570-333002"
+        ]
+      }
+    ],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000004",
+    "site_id": "MLA",
+    "title": "Gorra trucker negra",
+    "seller_id": 468424240,
+    "category_id": "MLA1077",
+    "price": 9800,
+    "base_price": 9800,
+    "currency_id": "ARS",
+    "available_quantity": 25,
+    "sold_quantity": 114,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_special",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000004-gorra-trucker-negra-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": "GOR-001",
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      },
+      {
+        "id": "SELLER_SKU",
+        "name": "SKU",
+        "value_id": null,
+        "value_name": "GOR-001"
+      }
+    ],
+    "variations": [],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000005",
+    "site_id": "MLA",
+    "title": "Zapatillas urbanas",
+    "seller_id": 468424240,
+    "category_id": "MLA109027",
+    "price": 64900,
+    "base_price": 64900,
+    "currency_id": "ARS",
+    "available_quantity": 5,
+    "sold_quantity": 4,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_pro",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000005-zapatillas-urbanas-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": null,
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      }
+    ],
+    "variations": [
+      {
+        "id": 555001,
+        "price": 64900,
+        "available_quantity": 3,
+        "sold_quantity": 34,
+        "seller_custom_field": "ZAP-42",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Blanco"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "42"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "ZAP-42"
+          }
+        ],
+        "picture_ids": [
+          "191161-555001"
+        ]
+      },
+      {
+        "id": 555002,
+        "price": 64900,
+        "available_quantity": 2,
+        "sold_quantity": 37,
+        "seller_custom_field": "ZAP-43",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Blanco"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "43"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "ZAP-43"
+          }
+        ],
+        "picture_ids": [
+          "542417-555002"
+        ]
+      }
+    ],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000006",
+    "site_id": "MLA",
+    "title": "Zapatillas urbanas - 6 cuotas sin interés",
+    "seller_id": 468424240,
+    "category_id": "MLA109027",
+    "price": 69900,
+    "base_price": 69900,
+    "currency_id": "ARS",
+    "available_quantity": 3,
+    "sold_quantity": 27,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_pro",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000006-zapatillas-urbanas---6-cuotas-sin-interés-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": null,
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      }
+    ],
+    "variations": [
+      {
+        "id": 666001,
+        "price": 69900,
+        "available_quantity": 3,
+        "sold_quantity": 1,
+        "seller_custom_field": "ZAP-42",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Blanco"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "42"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "ZAP-42"
+          }
+        ],
+        "picture_ids": [
+          "198246-666001"
+        ]
+      }
+    ],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000007",
+    "site_id": "MLA",
+    "title": "Botella térmica 500ml acero",
+    "seller_id": 468424240,
+    "category_id": "MLA431414",
+    "price": 32500,
+    "base_price": 32500,
+    "currency_id": "ARS",
+    "available_quantity": 1,
+    "sold_quantity": 29,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_special",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000007-botella-térmica-500ml-acero-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": "BOT-500",
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      },
+      {
+        "id": "SELLER_SKU",
+        "name": "SKU",
+        "value_id": null,
+        "value_name": "BOT-500"
+      }
+    ],
+    "variations": [],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000008",
+    "site_id": "MLA",
+    "title": "Llavero de regalo",
+    "seller_id": 468424240,
+    "category_id": "MLA1132",
+    "price": 1500,
+    "base_price": 1500,
+    "currency_id": "ARS",
+    "available_quantity": 200,
+    "sold_quantity": 64,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "free",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000008-llavero-de-regalo-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": null,
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      }
+    ],
+    "variations": [],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  }
+]

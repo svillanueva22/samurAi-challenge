@@ -1,0 +1,86 @@
+{
+  "id": 2000006523491,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T11:28:00.000-04:00",
+  "date_closed": "2026-10-20T11:30:00.000-04:00",
+  "last_updated": "2026-10-20T11:30:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 19600,
+  "paid_amount": 19600,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000004",
+        "title": "Gorra trucker negra",
+        "category_id": "MLA1077",
+        "variation_id": null,
+        "seller_custom_field": "GOR-001",
+        "seller_sku": "GOR-001",
+        "variation_attributes": [],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 2,
+      "unit_price": 9800,
+      "full_unit_price": 9800,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 1274.0,
+      "listing_type_id": "gold_special"
+    }
+  ],
+  "payments": [
+    {
+      "id": 73673561638,
+      "order_id": 2000006523491,
+      "payer_id": 2014567821,
+      "payment_method_id": "visa",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 19600,
+      "total_paid_amount": 19600,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T11:28:00.000-04:00",
+      "date_approved": "2026-10-20T11:30:00.000-04:00",
+      "date_last_modified": "2026-10-20T11:30:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44011
+  },
+  "buyer": {
+    "id": 2014567821,
+    "nickname": "LUCIA.MARTINEZ.2020"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44011,
+    "status": "ready_to_ship",
+    "logistic_type": "self_service",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Rosario"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

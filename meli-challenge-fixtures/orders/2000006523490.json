@@ -1,0 +1,99 @@
+{
+  "id": 2000006523490,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T11:08:00.000-04:00",
+  "date_closed": "2026-10-20T11:10:00.000-04:00",
+  "last_updated": "2026-10-20T11:10:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 17900,
+  "paid_amount": 17900,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000003",
+        "title": "Remera negra premium",
+        "category_id": "MLA109042",
+        "variation_id": 333002,
+        "seller_custom_field": "REM-NEG-L",
+        "seller_sku": "REM-NEG-L",
+        "variation_attributes": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "L"
+          }
+        ],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 1,
+      "unit_price": 17900,
+      "full_unit_price": 17900,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 2327.0,
+      "listing_type_id": "gold_special"
+    }
+  ],
+  "payments": [
+    {
+      "id": 72840104345,
+      "order_id": 2000006523490,
+      "payer_id": 2100334455,
+      "payment_method_id": "visa",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 17900,
+      "total_paid_amount": 17900,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T11:08:00.000-04:00",
+      "date_approved": "2026-10-20T11:10:00.000-04:00",
+      "date_last_modified": "2026-10-20T11:10:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44010
+  },
+  "buyer": {
+    "id": 2100334455,
+    "nickname": "CAROLINA_P"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44010,
+    "status": "ready_to_ship",
+    "logistic_type": "cross_docking",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Junín"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

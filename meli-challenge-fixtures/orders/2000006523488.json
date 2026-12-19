@@ -1,0 +1,99 @@
+{
+  "id": 2000006523488,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T12:48:00.000-04:00",
+  "date_closed": "2026-10-20T12:50:00.000-04:00",
+  "last_updated": "2026-10-20T12:50:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 69900,
+  "paid_amount": 69900,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000006",
+        "title": "Zapatillas urbanas - 6 cuotas sin interés",
+        "category_id": "MLA109027",
+        "variation_id": 666001,
+        "seller_custom_field": "ZAP-42",
+        "seller_sku": "ZAP-42",
+        "variation_attributes": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Blanco"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "42"
+          }
+        ],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 1,
+      "unit_price": 69900,
+      "full_unit_price": 69900,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 12582.0,
+      "listing_type_id": "gold_pro"
+    }
+  ],
+  "payments": [
+    {
+      "id": 78256195745,
+      "order_id": 2000006523488,
+      "payer_id": 2299001188,
+      "payment_method_id": "account_money",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 69900,
+      "total_paid_amount": 69900,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T12:48:00.000-04:00",
+      "date_approved": "2026-10-20T12:50:00.000-04:00",
+      "date_last_modified": "2026-10-20T12:50:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44008
+  },
+  "buyer": {
+    "id": 2299001188,
+    "nickname": "VALE.R"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44008,
+    "status": "ready_to_ship",
+    "logistic_type": "self_service",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Córdoba"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

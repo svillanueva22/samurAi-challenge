@@ -1,0 +1,86 @@
+{
+  "id": 2000006523492,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T12:29:00.000-04:00",
+  "date_closed": "2026-10-20T12:30:00.000-04:00",
+  "last_updated": "2026-10-20T12:30:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 3000,
+  "paid_amount": 3000,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000008",
+        "title": "Llavero de regalo",
+        "category_id": "MLA1132",
+        "variation_id": null,
+        "seller_custom_field": null,
+        "seller_sku": null,
+        "variation_attributes": [],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 2,
+      "unit_price": 1500,
+      "full_unit_price": 1500,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 0,
+      "listing_type_id": "free"
+    }
+  ],
+  "payments": [
+    {
+      "id": 75488854841,
+      "order_id": 2000006523492,
+      "payer_id": 1877654320,
+      "payment_method_id": "master",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 3000,
+      "total_paid_amount": 3000,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T12:29:00.000-04:00",
+      "date_approved": "2026-10-20T12:30:00.000-04:00",
+      "date_last_modified": "2026-10-20T12:30:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44012
+  },
+  "buyer": {
+    "id": 1877654320,
+    "nickname": "FEDE_GOMEZ"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44012,
+    "status": "ready_to_ship",
+    "logistic_type": "drop_off",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Rosario"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

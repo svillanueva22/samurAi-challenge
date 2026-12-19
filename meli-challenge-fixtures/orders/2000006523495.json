@@ -1,0 +1,86 @@
+{
+  "id": 2000006523495,
+  "status": "paid",
+  "status_detail": null,
+  "date_created": "2026-10-20T09:48:00.000-04:00",
+  "date_closed": "2026-10-20T09:50:00.000-04:00",
+  "last_updated": "2026-10-20T09:50:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 21900,
+  "paid_amount": 21900,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000002",
+        "title": "Remera negra talle M - Envío gratis",
+        "category_id": "MLA109042",
+        "variation_id": null,
+        "seller_custom_field": "REM-NEG-M",
+        "seller_sku": "REM-NEG-M",
+        "variation_attributes": [],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 1,
+      "unit_price": 21900,
+      "full_unit_price": 21900,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 3942.0,
+      "listing_type_id": "gold_pro"
+    }
+  ],
+  "payments": [
+    {
+      "id": 79324969473,
+      "order_id": 2000006523495,
+      "payer_id": 2100334455,
+      "payment_method_id": "master",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 21900,
+      "total_paid_amount": 21900,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T09:48:00.000-04:00",
+      "date_approved": "2026-10-20T09:50:00.000-04:00",
+      "date_last_modified": "2026-10-20T09:50:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44015
+  },
+  "buyer": {
+    "id": 2100334455,
+    "nickname": "CAROLINA_P"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44015,
+    "status": "ready_to_ship",
+    "logistic_type": "cross_docking",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Capital Federal"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}
