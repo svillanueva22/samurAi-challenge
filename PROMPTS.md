@@ -2,8 +2,9 @@
 
 ## Metodología de Trabajo
 
-- Usé modelos de Claude desde T3 Code, para el armado de los planes de implementación, armado de estructura, y tests. 
-- La implementación hice las partes de dominio y lógica de negocio parte a mano y parte con agentes, y la implementación de rutas, adapters y tests con agentes.
+- Usé modelos de Claude desde T3 Code, para el armado de los planes de implementación, armado de estructura, implementación y tests. 
+- En la Etapa 1, estuve más encima del agente implementador, revisando todos los archivos que proponía para commitear. Así pude detectar algunos errores y patrones incorrectos. A partir de esos comentarios y aclaraciones que le fui haciendo al agente, armé el AGENTS.md
+- A partir de la Etapa 2, me concentré más en los planes y dejé la implementación para que la delegue un agente orquestador a otros agentes workers. Cuando termina un worker, tanto el orquestador como yo revisamos el código y el orquestador corré los tests.
 - Documenté los planes de cada feature en el directorio `/docs/plans/{feature}`. Me sirve para yo saber lo que está hecho y como referencia para los agentes. El único cuidado que hay que tener con esto es que te puede quedar un plan desactualizado o deprecado y puede ser engañoso para los agentes.
 
 ## Prompt Inicial (estructura de proyecto)

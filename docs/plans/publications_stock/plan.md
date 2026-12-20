@@ -21,7 +21,7 @@
 | `available_quantity` de las publicaciones | Se ignora. La fuente de verdad del stock es `stock.json` (lo dice el README de los fixtures). |
 | `as_of` de `stock.json` | Es la hora del conteo y se guarda por producto (`products.counted_at`). Una línea de orden solo descuenta si `date_closed > counted_at`: lo pagado antes ya está restado en el conteo. Caso: la 494 (pagada el 19/10 22:30 -04:00, antes del `as_of` del 20/10 06:00 -03:00). |
 | SKU sin stock en `stock.json` | Si una variación tiene un SKU que no está en `stock.json`, se crea el producto con stock 0 y `counted_at = as_of`, y su variación arranca pausada. Queda un warning en el log. |
-| `seller_id` de los archivos | `stock.json` y cada ítem traen `seller_id`. Si alguno no coincide con `SELLER_ID`, el arranque falla: son datos de otro vendedor. |
+| `seller_id` de los archivos | Si el `seller_id` de `stock.json` no coincide con `SELLER_ID`, el arranque falla: es el depósito de otro vendedor. El `seller_id` de cada ítem no se valida: obligaría a sumarlo a `Publication` solo para esto, y `SELLER_ID` se usa para filtrar, no para validar el catálogo. |
 | SKU de una línea de orden | El `sku` de la línea (`seller_custom_field` en Meli), que es lo que Meli informa como vendido. Las líneas de una orden se **agregan por SKU** antes de validar (la 483 son dos publicaciones distintas con REM-NEG-M: se valida y descuenta REM-NEG-M ×2). |
 | Todo o nada | Si alguno de los SKUs de la orden no alcanza, no se descuenta ninguno. |
 | Stock nunca negativo | Lo garantiza `StockService`: lee el stock, valida y recién ahí descuenta. Además: (1) el adapter escribe con `UPDATE ... WHERE sku = ? AND stock = <leído>`, que es control de concurrencia (igual que `last_updated` en órdenes), no una regla de negocio. Si no matchea lanza `ConflictError` y el servicio relee y revalida, hasta 3 veces. (2) `CHECK (stock >= 0)` en el schema, como invariante de integridad: solo salta si el servicio tiene un bug. Hoy un solo worker escribe stock y procesa de a una orden, así que (1) es la red para cuando haya más de uno. |
@@ -390,7 +390,9 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
 1. ✅ **Dominio:** el renombre de `Item` a `Publication` (modelos, port, adapter de Meli y sus tests), los modelos y ports nuevos, `ConflictError` y su 409.
    - Los métodos nuevos de ports que ya existían (`MarketplacePublicationsPort.list_publications` y `OrdersPort.set_stock_status`) se agregan en el paso que los implementa (2 y 3): si se agregaran acá, los adapters actuales dejarían de instanciarse y los tests se romperían.
    - En `AlertsPort` el parámetro se llama `alert_type` (no `type`, que tapa el builtin).
-2. **Adapters de archivo** y `list_publications` de Meli (se agrega al port en este paso), con sus tests.
+2. ✅ **Adapters de archivo** y `list_publications` de Meli (se agrega al port en este paso), con sus tests.
+   - La lectura compartida está en `adapters/files/json_file.py` (`read_json`): lee con `asyncio.to_thread` y traduce archivo inexistente, no UTF-8 o JSON inválido a `InvalidExternalResponseError`.
+   - Los adapters de archivo releen el archivo en cada llamada. Alcanza para la carga del arranque; si algún día se usan por request, habría que cachear.
 3. **SQLite:** schema, `initial-data.sql` y los adapters de stock, publicaciones, alertas y el cambio en órdenes (`set_stock_status` se agrega a `OrdersPort` en este paso), con sus tests.
 4. **Servicios:** `PublicationsService`, `AlertsService`, `StockService` y los cambios en `OrdersService` y `NotificationsService`, con sus tests.
 5. **Arranque y API:** carga en el `lifespan` antes de arrancar el worker, settings, `.env.example`, dependencias y las rutas `stock`, `items` y `alerts`.

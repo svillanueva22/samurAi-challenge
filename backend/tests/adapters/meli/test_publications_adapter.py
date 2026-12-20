@@ -9,7 +9,7 @@ from src.domain.models.publications import (
     Variation,
     VariationStatus,
 )
-from src.shared.exceptions import ExternalAPIError, NotFoundError
+from src.shared.exceptions import ExternalAPIError, InvalidExternalResponseError, NotFoundError
 from tests.adapters.meli.conftest import load_fixture
 
 
@@ -100,3 +100,74 @@ async def test_get_publication_when_api_returns_500_raises_external_api_error(
     # 2. Act / 3. Assert
     with pytest.raises(ExternalAPIError):
         await adapter.get_publication(PUBLICATION_ID)
+
+
+async def test_list_publications_when_catalog_has_publications_returns_all_publications(
+    adapter, meli_api: respx.MockRouter
+):
+    # 1. Arrange
+    meli_api.get("/items").respond(200, json=load_fixture("items_list.json"))
+    EXPECTED = [
+        Publication(
+            id="MLA1100000001",
+            title="Remera lisa algodón",
+            status=PublicationStatus.ACTIVE,
+            paused_reason=None,
+            variations=[
+                Variation(
+                    marketplace_variation_id=111001,
+                    sku="REM-NEG-M",
+                    status=VariationStatus.ACTIVE,
+                    paused_reason=None,
+                ),
+                Variation(
+                    marketplace_variation_id=111002,
+                    sku="REM-NEG-L",
+                    status=VariationStatus.ACTIVE,
+                    paused_reason=None,
+                ),
+            ],
+        ),
+        Publication(
+            id="MLA1100000004",
+            title="Gorra trucker negra",
+            status=PublicationStatus.ACTIVE,
+            paused_reason=None,
+            variations=[
+                Variation(
+                    marketplace_variation_id=None,
+                    sku="GOR-001",
+                    status=VariationStatus.ACTIVE,
+                    paused_reason=None,
+                ),
+            ],
+        ),
+    ]
+
+    # 2. Act
+    result = await adapter.list_publications()
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_publications_when_api_returns_500_raises_external_api_error(
+    adapter, meli_api: respx.MockRouter
+):
+    # 1. Arrange
+    meli_api.get("/items").respond(500)
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ExternalAPIError):
+        await adapter.list_publications()
+
+
+async def test_list_publications_when_payload_is_not_a_list_raises_invalid_external_response_error(
+    adapter, meli_api: respx.MockRouter
+):
+    # 1. Arrange
+    meli_api.get("/items").respond(200, json=load_fixture("items_not_a_list.json"))
+
+    # 2. Act / 3. Assert
+    with pytest.raises(InvalidExternalResponseError):
+        await adapter.list_publications()

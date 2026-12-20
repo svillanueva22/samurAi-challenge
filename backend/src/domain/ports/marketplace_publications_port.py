@@ -14,3 +14,7 @@ class MarketplacePublicationsPort(ABC):
 
     @abstractmethod
     async def get_publication(self, publication_id: str) -> Publication: ...
+
+    @abstractmethod
+    async def list_publications(self) -> list[Publication]:
+        """El catálogo completo del vendedor."""
