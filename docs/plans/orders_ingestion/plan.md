@@ -93,7 +93,7 @@ class OrderStatus(StrEnum):   # vocabulario del dominio (hoy, los valores de Mel
     PARTIALLY_REFUNDED, PENDING_CANCEL, CANCELLED, INVALID
 
 class LogisticType(StrEnum):
-    FULFILLMENT, SELF_SERVICE, CROSS_DOCKING, DROP_OFF, XD_DROP_OFF
+    FULFILLMENT, SELF_SERVICE, CROSS_DOCKING, DROP_OFF
 
 class OrderItem(BaseModel):
     item_id: str

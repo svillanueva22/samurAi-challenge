@@ -72,3 +72,22 @@ No me queda claro que significa que un item no tenga SKU. ¿No tiene ningún pro
 
 Revisá el enunciado en profundidad. Cualquier conflicto, corrección o sugerencia sobre lo que te estoy diciendo me lo aclaras antes de armar el plan
 ```
+
+### Resumen de la respuesta: 
+
+## Etapa 3
+
+### Mi prompt:
+```
+Vamos a planear la implementación de la etapa 3 de [ENUNCIADO.md](ENUNCIADO.md)
+Hasta ahora ya tenemos las órdenes guardadas en la tabla orders. Debemos agregar una columna required_dispatch_date que el servicio de órdenes popule cada vez que se paga una orden. Según el logistic_type de la orden que está pasando a paid y del horario en ARGENTINA en el que se pagó (date_closed) va a depender que fecha se pone en required_dispatch_date. Como Meli devuelve fechas con offset, hay que normalizar a UTC todo. Los criterios más detallados están en Etapa 3 de ENUNCIADO.md
+Tendremos que diseñar los siguitentes endpoints:
+
+- GET /dispatch/next, que devolverá la orden con el required_dispatch_date más próximo y usando date_closed como desempate que no esté en status dispatched. (Este status no aparece en nuestro enum de OrderStatus, revisar si hay algún equivalente o proponer agregarlo. Hacelo mirando las acciones que envía el fire)
+- POST /dispatch/{order_id}/done marca una orden como despachada, y eso saca de la cola a esta orden porque la cola tiene condición "WHERE status  == paid"
+- DELETE /dispatch/{order_id} cancela una orden y la marca como status = cancelled, sacándola de la cola también. Este endpoint me suena a redundante, porque por el diseño que estamos tomando, donde la cola no es una estructura de por si, si no que es más bien una consulta armada dinámicamente sobre una tabla, ya con pasar una orden a status cancelled (como dice el punto 5 del enunciado de la etapa 3) ya se desencola automáticamente.
+
+Hacer un análisis de mi propuesta, revisar contra el enunciado y el código y si ves alguna alternativa superadora en complejidad y en estructura de datos proponerla
+```
+
+### Resumen de la respuesta: 

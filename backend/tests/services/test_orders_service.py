@@ -1,6 +1,7 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -16,12 +17,15 @@ from src.domain.models.orders import (
 from src.domain.models.stock import MovementKind, StockMovement, StockOutcome
 from src.domain.ports.marketplace_orders_port import MarketplaceOrdersPort
 from src.domain.ports.orders_port import OrdersPort
-from src.services.orders_service import OrdersService
+from src.services.orders_service import OrdersService, required_dispatch_date
 from src.services.stock_service import StockService
 from src.shared.exceptions import ConflictError, ExternalAPIError, NotFoundError
 
 ORDER_ID = 2000006523481
 NOW = datetime(2026, 10, 20, 12, 15, tzinfo=UTC)
+DISPATCH_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
+FLEX_CUTOFF = time(14, 0)
+MELI_OFFSET = timezone(timedelta(hours=-4))  # the offset the marketplace sends, not Argentina's
 
 
 def make_order() -> Order:
@@ -149,3 +153,140 @@ async def test_sync_order_when_stock_changes_on_every_attempt_raises_conflict_er
     # 2. Act / 3. Assert
     with pytest.raises(ConflictError):
         await service.sync_order(ORDER_ID)
+
+
+
+def test_required_dispatch_date_when_self_service_before_cutoff_returns_same_day():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 13, 59, 59, tzinfo=DISPATCH_TIMEZONE)
+    EXPECTED = date(2026, 10, 20)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.SELF_SERVICE, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_self_service_at_cutoff_returns_next_day():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 14, 0, 0, tzinfo=DISPATCH_TIMEZONE)
+    EXPECTED = date(2026, 10, 21)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.SELF_SERVICE, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_self_service_is_after_cutoff_in_argentina_returns_next_day():
+    # 1. Arrange
+    # Order 489: 13:05-04:00 is 14:05 in Argentina.
+    DATE_CLOSED = datetime(2026, 10, 20, 13, 5, tzinfo=MELI_OFFSET)
+    EXPECTED = date(2026, 10, 21)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.SELF_SERVICE, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_self_service_is_before_cutoff_in_argentina_returns_same_day():
+    # 1. Arrange
+    # Order 488: 12:50-04:00 is 16:50Z, which is 13:50 in Argentina.
+    DATE_CLOSED = datetime(2026, 10, 20, 12, 50, tzinfo=MELI_OFFSET)
+    EXPECTED = date(2026, 10, 20)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.SELF_SERVICE, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_cross_docking_returns_next_day():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 9, 0, tzinfo=DISPATCH_TIMEZONE)
+    EXPECTED = date(2026, 10, 21)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.CROSS_DOCKING, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_drop_off_returns_next_day():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 9, 0, tzinfo=DISPATCH_TIMEZONE)
+    EXPECTED = date(2026, 10, 21)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.DROP_OFF, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_cross_docking_closed_after_midnight_in_argentina_returns_day_after_local_date():
+    # 1. Arrange
+    # 23:30-04:00 on the 19th is 00:30 in Argentina on the 20th.
+    DATE_CLOSED = datetime(2026, 10, 19, 23, 30, tzinfo=MELI_OFFSET)
+    EXPECTED = date(2026, 10, 21)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.CROSS_DOCKING, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+def test_required_dispatch_date_when_fulfillment_returns_none():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 9, 0, tzinfo=DISPATCH_TIMEZONE)
+
+    # 2. Act
+    result = required_dispatch_date(
+        LogisticType.FULFILLMENT, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+    )
+
+    # 3. Assert
+    assert result is None
+
+
+def test_required_dispatch_date_when_logistic_type_is_none_returns_none():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 9, 0, tzinfo=DISPATCH_TIMEZONE)
+
+    # 2. Act
+    result = required_dispatch_date(None, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF)
+
+    # 3. Assert
+    assert result is None
+
+
+def test_required_dispatch_date_when_date_closed_is_naive_raises_value_error():
+    # 1. Arrange
+    DATE_CLOSED = datetime(2026, 10, 20, 9, 0)
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ValueError):
+        required_dispatch_date(
+            LogisticType.SELF_SERVICE, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
+        )

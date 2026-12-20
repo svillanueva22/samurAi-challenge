@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
@@ -25,7 +26,6 @@ class LogisticType(StrEnum):
     SELF_SERVICE = "self_service"
     CROSS_DOCKING = "cross_docking"
     DROP_OFF = "drop_off"
-    XD_DROP_OFF = "xd_drop_off"
 
 
 class OrderStockStatus(StrEnum):
@@ -66,7 +66,11 @@ class Order(BaseModel):
     shipping_id: int | None
     logistic_type: LogisticType | None  # None if the order has no shipment
     items: list[OrderItem]
-    stock_status: OrderStockStatus = OrderStockStatus.NONE  # ours; the marketplace does not provide it
+    stock_status: OrderStockStatus = OrderStockStatus.NONE  # Internal; warehouse stock, independent of the marketplace's stock_status
+    # Internal. Argentine calendar day the order must be dispatched by; None if it never entered the queue.
+    required_dispatch_date: date | None = None
+    dispatched_at: AwareDatetime | None = None  # ours; the seller marked it as dispatched
+    dispatch_removed_at: AwareDatetime | None = None  # ours; the seller took it out of the queue
 
 
 class OrderFilters(BaseModel):
