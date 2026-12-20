@@ -504,7 +504,7 @@ Comando: `cd backend && pytest`.
      - por `logistic_type`: `self_service` 8, `cross_docking` 4, `drop_off` 2, `fulfillment` 1,
      - la 599999 queda `discarded` en `notifications`.
    - ✅ Fila "Vendedores" del plan inicial actualizada.
-   - El README queda para la Etapa 4. Tiene que incluir cómo correrlo: venv, `.env`, el uso de `127.0.0.1` en `fire` y `curl.exe` en PowerShell.
+   - ✅ README con lo de la Etapa 1: cómo correrlo (venv, `.env`, `127.0.0.1` en `fire`, `curl.exe` en PowerShell), API, arquitectura, decisiones, lo flojo y lo pendiente. Cada etapa lo extiende.
 
 ## Para después (no entra en esta etapa)
 
