@@ -13,7 +13,7 @@
 
 | Tema | Decisión |
 |---|---|
-| Modelo SKU ↔ publicaciones | Tres tablas: `products` (un SKU y su stock), `publications` y `variations`. La variación tiene FK a la publicación (`publication_id`) y FK al producto (`sku`, nullable). Una publicación tiene N variaciones; un SKU tiene N variaciones en distintas publicaciones. |
+| Modelo SKU ↔ publicaciones | Tres tablas: `products` (un SKU y su stock), `publications` y `variations`. La variación tiene FK a la publicación (`publication_id`) y FK al producto (`product_id`, nullable). `products` tiene un `id` propio como PK y `sku` UNIQUE: si el vendedor renombra un SKU, cambia una sola fila. El `id` no sale de los adapters: el dominio y la API hablan en SKU, y el adapter traduce con un join. Una publicación tiene N variaciones; un SKU tiene N variaciones en distintas publicaciones. |
 | Publicación sin variaciones | Se modela como una publicación con **una variación sintética**: `marketplace_variation_id` NULL y el SKU del ítem. Así toda la lógica de pausas trabaja siempre sobre variaciones. |
 | SKU de una variación | El `seller_custom_field` de la variación. En un ítem sin variaciones, el del ítem. El SKU a nivel ítem de una publicación con variaciones se ignora (en los fixtures siempre es `null`). |
 | Nombres | `products` y no `items`: en Meli un *item* es una publicación. El modelo de dominio `Item` pasa a llamarse `Publication` y el port `MarketplaceItemsPort` pasa a `MarketplacePublicationsPort`, para que el vocabulario del dominio sea uno solo. El endpoint sigue siendo `GET /items`, como pide el enunciado. |
@@ -219,7 +219,8 @@ class OrdersPort(ABC):
                                 'fulfillment','untracked','counted_in_snapshot'))
 
 CREATE TABLE products (
-    sku        TEXT    PRIMARY KEY,
+    id         INTEGER PRIMARY KEY,         -- nuestro; no sale del adapter
+    sku        TEXT    NOT NULL UNIQUE,
     stock      INTEGER NOT NULL CHECK (stock >= 0),
     counted_at TEXT    NOT NULL                 -- as_of del conteo del depósito
 );
@@ -227,11 +228,11 @@ CREATE TABLE products (
 CREATE TABLE stock_movements (
     id         INTEGER PRIMARY KEY,
     order_id   INTEGER NOT NULL REFERENCES orders (id),
-    sku        TEXT    NOT NULL REFERENCES products (sku),
+    product_id INTEGER NOT NULL REFERENCES products (id),
     kind       TEXT    NOT NULL CHECK (kind IN ('sale', 'return')),
     quantity   INTEGER NOT NULL CHECK (quantity > 0),
     created_at TEXT    NOT NULL,
-    UNIQUE (order_id, sku, kind)
+    UNIQUE (order_id, product_id, kind)
 );
 
 CREATE TABLE publications (
@@ -246,14 +247,14 @@ CREATE TABLE variations (
     id                       INTEGER PRIMARY KEY,   -- nuestro
     publication_id           TEXT    NOT NULL REFERENCES publications (id),
     marketplace_variation_id INTEGER,                -- NULL en la variación sintética
-    sku                      TEXT    REFERENCES products (sku),  -- NULL = sin control de stock
+    product_id               INTEGER REFERENCES products (id),  -- NULL = sin control de stock
     status                   TEXT    NOT NULL CHECK (status IN ('active', 'paused')),
     paused_reason            TEXT    CHECK (paused_reason IN ('out_of_stock'))
 );
 -- IFNULL: en un índice UNIQUE dos NULL no chocan, y una publicación tiene una sola sintética.
 CREATE UNIQUE INDEX ux_variations_marketplace_id
     ON variations (publication_id, IFNULL(marketplace_variation_id, -1));
-CREATE INDEX idx_variations_sku ON variations (sku);
+CREATE INDEX idx_variations_product ON variations (product_id);
 
 CREATE TABLE alerts (
     id          INTEGER PRIMARY KEY,
@@ -346,7 +347,7 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
 
 ### `tests/adapters/sqlite/`
 
-`initial-data.sql` suma productos (uno en 0), publicaciones (con varias variaciones de SKUs distintos, una sin variaciones, una sin SKU, una pausada por `out_of_stock` y una pausada sin motivo), movimientos (una `sale` sin `return` y un par `sale` + `return`) y alertas (abiertas y resueltas, suficientes para los 8 escenarios de paginación).
+`initial-test-data.sql` suma productos (uno en 0), publicaciones (con varias variaciones de SKUs distintos, una sin variaciones, una sin SKU, una pausada por `out_of_stock` y una pausada sin motivo), movimientos (una `sale` sin `return` y un par `sale` + `return`) y alertas (abiertas y resueltas, suficientes para los 8 escenarios de paginación).
 
 - `test_stock_adapter.py`: `create_products`; `find_products` (existentes y faltantes); `get_product` y su `NotFoundError`; `find_movements`; `record_movements` (descuenta e inserta, devuelve; con `expected_stock` desactualizado → `ConflictError` y no escribe nada).
 - `test_publications_adapter.py`: `create_publications` (con la sintética); `find_by_sku` (publicaciones completas, incluidas las variaciones de otros SKUs); `update_statuses`; `list_publications` con los 8 escenarios de paginación.
@@ -393,7 +394,13 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
 2. ✅ **Adapters de archivo** y `list_publications` de Meli (se agrega al port en este paso), con sus tests.
    - La lectura compartida está en `adapters/files/json_file.py` (`read_json`): lee con `asyncio.to_thread` y traduce archivo inexistente, no UTF-8 o JSON inválido a `InvalidExternalResponseError`.
    - Los adapters de archivo releen el archivo en cada llamada. Alcanza para la carga del arranque; si algún día se usan por request, habría que cachear.
-3. **SQLite:** schema, `initial-data.sql` y los adapters de stock, publicaciones, alertas y el cambio en órdenes (`set_stock_status` se agrega a `OrdersPort` en este paso), con sus tests.
+3. ✅ **SQLite:** schema, `initial-test-data.sql` y los adapters de stock, publicaciones, alertas y el cambio en órdenes (`set_stock_status` se agrega a `OrdersPort` en este paso), con sus tests.
+   - El dataset de test se renombró de `initial-data.sql` a `initial-test-data.sql`, para que no se confunda con la carga inicial de producción (que sale de los archivos).
+   - `record_movements`: un `SKU` sin stock esperado es `ValueError` (bug de quien llama); un `UNIQUE` violado es `ConflictError`; un `CHECK` o una FK violados se propagan crudos (son bugs de integridad).
+   - `update_statuses` también lanza `NotFoundError` si no existe una variación, no solo la publicación.
+   - `list_publications` no tiene filtros: sus tests cubren los escenarios 1 a 4 de paginación.
+   - `products` usa un `id` propio como PK y `sku` UNIQUE; `stock_movements` y `variations` referencian por `product_id`. El id no sale de los adapters: el dominio, los ports y la API (`GET /stock/{sku}`) siguen hablando en SKU. Un SKU inexistente en `record_movements` o en `create_publications` es `NotFoundError` y no se escribe nada.
+   - El `stock_status` sembrado en las órdenes del dataset no es coherente con el ledger ni con las alertas: cada tabla se prueba por separado en los tests de adapters.
 4. **Servicios:** `PublicationsService`, `AlertsService`, `StockService` y los cambios en `OrdersService` y `NotificationsService`, con sus tests.
 5. **Arranque y API:** carga en el `lifespan` antes de arrancar el worker, settings, `.env.example`, dependencias y las rutas `stock`, `items` y `alerts`.
 6. **Verificación manual y docs:** correr el mock y `fire` (como en la Etapa 1). Resultado esperado:
