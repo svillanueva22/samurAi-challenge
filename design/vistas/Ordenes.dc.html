@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Órdenes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="../estilos/bundle.css">
+<link rel="stylesheet" href="../estilos/panel.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Inter";src:url("../assets/Inter-Variable.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Manrope";src:url("../assets/Manrope-Variable.woff2") format("woff2");font-weight:200 800}
+body{margin:0}
+</style>
+</helmet>
+<div class="app">
+<div class="app__in">
+<header class="sa-nav">
+<a class="sa-nav__logo" href="Main.dc.html"><img src="../assets/samurai-logo-fondo-claro.png" alt="SamurAI"></a>
+<nav aria-label="Secciones" style="flex: 1 1 auto">
+<a href="Main.dc.html">Cola <span class="count">8</span></a>
+<a href="Stock.dc.html">Stock</a>
+<a href="Ordenes.dc.html" aria-current="page">Órdenes</a>
+<a href="Alertas.dc.html">Alertas <span class="count count--bad">2</span></a>
+</nav>
+
+</header>
+
+<div style="padding: 24px 0 8px"><h1>Tus órdenes</h1></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px 40px">
+<sc-for list="{{grupos}}" as="g" hint-placeholder-count="2">
+<div role="group" aria-label="{{g.rotulo}}" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-muted)">{{g.rotulo}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{g.ops}}" as="f" hint-placeholder-count="4">
+<button type="button" class="sa-tab" aria-pressed="{{f.activo}}" style="{{f.estilo}}" onClick="{{f.elegir}}">{{f.nombre}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<p role="status" style="font-size: 14px; line-height: 20px; color: var(--text-muted)">{{cuenta}}</p>
+
+<sc-if value="{{hay}}" hint-placeholder-val="{{true}}">
+<section class="sa-window" aria-label="Listado de órdenes">
+<div class="scroll">
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 18%">Orden</th>
+<th scope="col" style="width: 12%">Pagada</th>
+<th scope="col" style="width: 26%">Ítems</th>
+<th scope="col" style="width: 13%">Envío</th>
+<th scope="col" style="width: 11%; text-align: right">Total</th>
+<th scope="col" style="width: 20%">Estado</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{filas}}" as="o" hint-placeholder-count="10">
+<tr>
+<th scope="row">{{o.id}}</th>
+<td>{{o.pago}}</td>
+<td>{{o.items}}</td>
+<td>{{o.envio}}</td>
+<td style="text-align: right">{{o.total}}</td>
+<td><div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px"><span class="{{o.tono}}">{{o.estado}}</span><small style="{{o.detalleEstilo}}">{{o.detalle}}</small></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{nada}}" hint-placeholder-val="{{false}}">
+<section class="sa-window" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 40px 28px">
+<h2>No hay órdenes con esos filtros</h2>
+<button type="button" class="sa-btn sa-btn--sm sa-btn--deep" onClick="{{limpiar}}">Ver todas</button>
+</section>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1420}}'>
+const o = (n, pago, items, tipo, total, status, detalle) => ({ id: '20000065234' + n, pago, items, tipo, total: '$ ' + total, status, detalle });
+/* Equivale a GET /orders?status=…&logistic_type=… */
+const ORDENES = [
+  o('95', '20/10, 14:31', '1 × Remera básica negra M', 'self_service', '14.200', 'paid', 'Falta stock'),
+  o('93', '20/10, 14:25', '2 × Remera básica blanca M', 'self_service', '28.400', 'paid', 'En la cola'),
+  o('91', '20/10, 13:05', '2 × Auriculares Bluetooth', 'cross_docking', '63.400', 'paid', 'Falta stock'),
+  o('90', 'Sin pagar', '1 × Remera básica blanca M', 'self_service', '14.200', 'confirmed', 'Espera el pago'),
+  o('88', '20/10, 12:10', '1 × Botella térmica 750 ml', 'drop_off', '28.900', 'paid', 'En la cola'),
+  o('85', '20/10, 11:30', '1 × Mochila urbana gris', 'cross_docking', '54.500', 'paid', 'En la cola'),
+  o('83', '20/10, 10:48', '1 × Mochila urbana gris', 'cross_docking', '54.500', 'cancelled', 'Stock devuelto'),
+  o('81', '20/10, 10:02', '2 × Botella térmica 750 ml', 'self_service', '57.800', 'paid', 'En la cola'),
+  o('78', '19/10, 21:12', '1 × Auriculares Bluetooth', 'fulfillment', '31.700', 'paid', 'La despacha Full'),
+  o('76', '19/10, 18:05', '3 × Remera básica negra L', 'drop_off', '42.600', 'paid', 'En la cola'),
+  o('74', '19/10, 16:20', '1 × Remera negra L, 1 × Remera blanca M', 'self_service', '28.400', 'paid', 'En la cola'),
+  o('72', '19/10, 09:15', '1 × Botella térmica 750 ml', 'cross_docking', '28.900', 'paid', 'En la cola'),
+  o('70', '18/10, 19:40', '1 × Mochila urbana gris', 'cross_docking', '54.500', 'paid', 'En la cola'),
+  o('68', '18/10, 11:22', '1 × Botella térmica 750 ml', 'self_service', '28.900', 'paid', 'Despachada')
+];
+const ESTADOS = { paid: ['Pagada', 'success'], confirmed: ['Confirmada', 'neutral'], cancelled: ['Cancelada', 'danger'] };
+const ENVIOS = { self_service: 'Flex', cross_docking: 'Colecta', drop_off: 'Punto de despacho', fulfillment: 'Full' };
+const F_ESTADO = [['', 'Todas'], ['paid', 'Pagadas'], ['confirmed', 'Confirmadas'], ['cancelled', 'Canceladas']];
+const F_ENVIO = [['', 'Todos'], ...Object.entries(ENVIOS)];
+class Component extends DCLogic {
+  state = { status: '', tipo: '' };
+  renderVals() {
+    const ops = (clave, lista) => lista.map(([v, nombre]) => {
+      const activo = this.state[clave] === v;
+      return { nombre, activo, estilo: activo ? { background: 'var(--white)', borderColor: 'var(--white)', color: 'var(--surface-card)' } : {}, elegir: () => this.setState({ [clave]: v }) };
+    });
+    const { status, tipo } = this.state;
+    const filas = ORDENES.filter((x) => (!status || x.status === status) && (!tipo || x.tipo === tipo))
+      .map((x) => ({ ...x, envio: ENVIOS[x.tipo], estado: ESTADOS[x.status][0], detalleEstilo: x.detalle === 'Falta stock' ? { color: 'var(--danger-ink)', fontWeight: 600 } : {}, tono: 'sa-status sa-status--' + ESTADOS[x.status][1] }));
+    return {
+      grupos: [{ rotulo: 'Estado', ops: ops('status', F_ESTADO) }, { rotulo: 'Envío', ops: ops('tipo', F_ENVIO) }],
+      filas, hay: filas.length > 0, nada: filas.length === 0,
+      cuenta: filas.length === 1 ? '1 orden' : `${filas.length} órdenes`,
+      limpiar: () => this.setState({ status: '', tipo: '' })
+    };
+  }
+}
+</script>
+</body>
+</html>

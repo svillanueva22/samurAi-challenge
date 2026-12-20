@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Stock</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="../estilos/bundle.css">
+<link rel="stylesheet" href="../estilos/panel.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Inter";src:url("../assets/Inter-Variable.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Manrope";src:url("../assets/Manrope-Variable.woff2") format("woff2");font-weight:200 800}
+body{margin:0}
+</style>
+</helmet>
+<div class="app">
+<div class="app__in">
+<header class="sa-nav">
+<a class="sa-nav__logo" href="Main.dc.html"><img src="../assets/samurai-logo-fondo-claro.png" alt="SamurAI"></a>
+<nav aria-label="Secciones" style="flex: 1 1 auto">
+<a href="Main.dc.html">Cola <span class="count">8</span></a>
+<a href="Stock.dc.html" aria-current="page">Stock</a>
+<a href="Ordenes.dc.html">Órdenes</a>
+<a href="Alertas.dc.html">Alertas <span class="count count--bad">2</span></a>
+</nav>
+
+</header>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 24px 0 8px">
+<h1>Te quedaste sin stock de 2 SKU</h1>
+<p style="font-size: 18px; line-height: 28px">Pausamos 3 publicaciones y 1 variación. Se reactivan solas si vuelve el stock.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 6px" role="group" aria-label="Filtrar SKU">
+<sc-for list="{{filtros}}" as="f" hint-placeholder-count="3">
+<button type="button" class="sa-tab" aria-pressed="{{f.activo}}" style="{{f.estilo}}" onClick="{{f.elegir}}">{{f.nombre}} <span style="font-weight: 400">{{f.n}}</span></button>
+</sc-for>
+</div>
+
+<section class="sa-window" aria-label="Stock por SKU">
+<div class="scroll">
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 26%">SKU</th>
+<th scope="col" style="width: 14%">Quedan</th>
+<th scope="col" style="width: 60%">Dónde se vende</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{filas}}" as="s" hint-placeholder-count="6">
+<tr>
+<th scope="row">{{s.sku}}<small style="font-weight: 400">{{s.nombre}}</small></th>
+<td>
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="font: 500 26px/32px var(--font-display); letter-spacing: -0.015em">{{s.q}}</span>
+<sc-if value="{{s.sin}}" hint-placeholder-val="{{false}}"><span class="sa-status sa-status--danger">Sin stock</span></sc-if>
+</div>
+</td>
+<td>
+<ul style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{s.pubs}}" as="p" hint-placeholder-count="2">
+<li style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<span style="min-width: 0">{{p.titulo}}<small>{{p.id}}</small></span>
+<span class="{{p.tono}}">{{p.estado}}</span>
+</li>
+</sc-for>
+</ul>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<div class="sa-callout">
+<span class="sa-pill sa-pill--violet">Sin SKU</span>
+<p><b>1 publicación no descuenta stock.</b> MLA1402233108, Funda de celular transparente. Cargale el SKU en <span class="sa-mark-ml">Mercado Libre</span> para que la sigamos.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+const pub = (id, titulo, activa) => ({ id, titulo, activa });
+/* Cantidad y estado de cada publicación llegan del servicio (GET /stock y GET /items). */
+const STOCK = [
+  { sku: 'AUR-BT-01', nombre: 'Auriculares Bluetooth', q: 0, pubs: [pub('MLA1402233105', 'Auriculares Bluetooth', false), pub('MLA1402233106', 'Auriculares in-ear, envío gratis', false)] },
+  { sku: 'REM-BAS-NEG-M', nombre: 'Remera básica negra M', q: 0, pubs: [pub('MLA1402233101 · variación', 'Remera básica de algodón, Negro / M', false), pub('MLA1402233102', 'Remera negra M, envío gratis', false)] },
+  { sku: 'MOC-URB-GRI', nombre: 'Mochila urbana gris', q: 3, pubs: [pub('MLA1402233107', 'Mochila urbana porta notebook', true)] },
+  { sku: 'REM-BAS-BLA-M', nombre: 'Remera básica blanca M', q: 4, pubs: [pub('MLA1402233101 · variación', 'Remera básica de algodón, Blanco / M', true)] },
+  { sku: 'BOT-ACE-750', nombre: 'Botella térmica 750 ml', q: 9, pubs: [pub('MLA1402233103', 'Botella térmica 750 ml', true), pub('MLA1402233104', 'Botella de acero para camping', true)] },
+  { sku: 'REM-BAS-NEG-L', nombre: 'Remera básica negra L', q: 12, pubs: [pub('MLA1402233101 · variación', 'Remera básica de algodón, Negro / L', true)] }
+];
+const VER = { Todos: () => true, 'Sin stock': (s) => s.q === 0, 'Con stock': (s) => s.q > 0 };
+class Component extends DCLogic {
+  state = { ver: 'Todos' };
+  renderVals() {
+    const { ver } = this.state;
+    return {
+      filtros: Object.keys(VER).map((nombre) => ({
+        nombre, n: STOCK.filter(VER[nombre]).length, activo: ver === nombre,
+        estilo: ver === nombre ? { background: 'var(--white)', borderColor: 'var(--white)', color: 'var(--surface-card)' } : {},
+        elegir: () => this.setState({ ver: nombre })
+      })),
+      filas: STOCK.filter(VER[ver]).map((s) => ({
+        ...s, sin: s.q === 0,
+        pubs: s.pubs.map((p) => ({ ...p, estado: p.activa ? 'Activa' : 'Pausada', tono: 'sa-status sa-status--' + (p.activa ? 'success' : 'warning') }))
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

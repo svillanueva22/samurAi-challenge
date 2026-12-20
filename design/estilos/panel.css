@@ -1,0 +1,43 @@
+/* Panel de vendedor: tokens de SamurAI como variables + piezas de la app que el sistema no trae (tabla, navegación activa). */
+:root{
+--brand:#4f46e5;--meli:#ffe600;--violet:#a78bfa;--white:#ffffff;--bg:#0c0928;--surface-card:#1b1553;--surface-sunken:#151231;--surface-glass:#ffffff12;
+--text-body:#ddd8ff;--text-muted:#aea7da;--border:#ffffff14;--border-strong:#ffffff26;--border-control:#7a749f;--focus:#a78bfa;--on-accent:#0c0928;
+--window:#ffffff;--window-nav:#fbfbfb;--window-row:#f7f6fc;--window-line:#ececf1;--window-neutral:#f1f2f5;--window-ink:#111114;--window-ink-soft:#3f3e47;--window-ink-muted:#5d5e66;--window-tag:#f1effb;--window-tag-ink:#5b5291;
+--window-dot-red:#fd5b52;--window-dot-amber:#ffbb28;--window-dot-green:#28c840;
+--success:#33d17e;--success-ink:#15703a;--success-soft:#eaf9ee;--success-line:#c4e6cd;--warning-ink:#b83a0b;--warning-soft:#fff1e8;--danger-ink:#b3201f;--danger-soft:#feeded;
+--aura-indigo:#4036a6;--aura-pink:#742f62;
+--font-display:"Manrope",system-ui,sans-serif;--font-sans:"Inter",system-ui,sans-serif;
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-7:28px;--space-10:40px;
+--radius-sm:6px;--radius-md:12px;--radius-lg:16px;--radius-xl:20px;--radius-full:9999px;
+}
+.app{box-sizing:border-box;min-height:100vh;padding:24px 24px 64px;color:var(--text-body);font:400 15px/24px var(--font-sans);background-color:var(--bg);background-image:radial-gradient(420px 360px at 0 180px,var(--aura-indigo),transparent),radial-gradient(360px 340px at 100% 240px,var(--aura-pink),transparent);background-repeat:no-repeat}
+.app *{box-sizing:border-box}
+.app__in{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.app h1{margin:0;font:600 48px/52px var(--font-display);letter-spacing:-.02em;color:var(--white);text-wrap:balance}
+.app h2{margin:0;font:600 24px/28px var(--font-display);letter-spacing:-.025em}
+.app p{margin:0}
+/* Navegación */
+.app .sa-nav{flex-wrap:wrap;gap:12px 24px}
+.app .sa-nav nav{display:flex;flex-wrap:wrap;gap:4px}
+.app .sa-nav nav a{min-height:44px;padding:0 14px;gap:8px;border-radius:var(--radius-md)}
+.app .sa-nav nav a[aria-current]{background:var(--window-tag);color:var(--brand);font-weight:600}
+.count{min-width:22px;padding:1px 7px;border-radius:var(--radius-full);background:var(--window-neutral);color:var(--window-ink);font:600 12px/18px var(--font-sans);text-align:center}
+.count--bad{background:var(--danger-soft);color:var(--danger-ink)}
+/* Tabla dentro de una ventana */
+.scroll{overflow-x:auto}
+.t{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:20px;color:var(--window-ink)}
+.t th,.t td{padding:12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--window-line);font-weight:400}
+.t th:first-child,.t td:first-child{padding-left:28px}
+.t th:last-child,.t td:last-child{padding-right:28px}
+.t tbody tr:last-child>*{border-bottom:0}
+.t thead th{font:600 12px/16px var(--font-sans);color:var(--window-ink-muted);white-space:nowrap}
+.t tbody th{font-weight:600;font-variant-numeric:tabular-nums}
+.t td{font-variant-numeric:tabular-nums}
+.t small{display:block;font-size:12px;line-height:16px;color:var(--window-ink-muted)}
+/* Botones sobre ventana blanca */
+.app .sa-btn--sm{min-height:44px}
+.line{background:transparent;color:var(--window-ink);border-color:var(--border-control)}
+.line:hover{background:var(--window-row)}
+.app .sa-window .sa-iconbtn{width:44px;height:44px;background:transparent;color:var(--window-ink)}
+.app .sa-window .sa-iconbtn:hover{background:var(--window-row)}
+.app a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
