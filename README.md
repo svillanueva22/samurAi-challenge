@@ -34,7 +34,7 @@ cp .env.example .env               # PowerShell: Copy-Item .env.example .env
 | Variable | Default | Para qué |
 |---|---|---|
 | `SELLER_ID` | — (obligatoria) | El vendedor. Se ignoran las notificaciones de otro `user_id`. |
-| `MELI_API_URL` | `http://localhost:8080` | La API de Meli (el mock). |
+| `MELI_API_URL` | `http://127.0.0.1:8080` | La API de Meli (el mock). Va `127.0.0.1` y no `localhost`: en Windows, `localhost` prueba primero IPv6 y el mock solo escucha en IPv4, así que cada llamada al mock se demora. |
 | `MELI_TIMEOUT_SECONDS` | `5` | Timeout de cada request a Meli. |
 | `DB_PATH` | `meli.db` | Archivo SQLite. Se recrea en cada arranque. |
 | `ITEMS_FILE_PATH` | `../meli-challenge-fixtures/items.json` | Catálogo de publicaciones que se carga al arrancar. Relativo a `backend/`. |
@@ -202,7 +202,7 @@ El detalle de la implementación de cada feature está en los planes de [`docs/p
 - **Se pausan variaciones, no publicaciones enteras.** Cuando un SKU llega a 0 se pausan sus variaciones, y una publicación se pausa solo si no le queda ninguna variación activa. ZAP-42 en 0 pausa entera la MLA1100000006, que solo vende ZAP-42, pero la MLA1100000005 sigue activa vendiendo ZAP-43.
 - **Solo se reactiva lo que pausamos nosotros.** Las pausas guardan el motivo (`out_of_stock`). Al volver el stock se reactiva solo lo pausado por ese motivo. Una publicación cerrada, en revisión o pausada a mano no se toca.
 - **Las pausas son solo locales.** En producción, pausar o reactivar es un `PUT /items/{id}` a Meli. El mock no tiene endpoints de escritura, así que el estado vive en nuestra base.
-- **Riesgo conocido con el mock:** el mock responde cada orden según el `sent` de la última notificación disparada, no el de la que se está procesando. Si el worker se atrasa respecto de `fire`, puede leer la 2000006523491 directamente como `cancelled` sin haberla visto `paid`. En ese caso no hay stock que devolver, y el resultado final es el mismo. Despertar al worker apenas se encola minimiza el lag.
+- **Riesgo conocido con el mock:** el mock responde cada orden según el `sent` de la última notificación disparada, no el de la que se está procesando. Si el worker se atrasa respecto de `fire`, puede leer la 2000006523491 directamente como `cancelled` sin haberla visto `paid`. En ese caso no hay stock que devolver, y la orden nunca entra a la cola de despacho (`POST /dispatch/{id}/done` da `404` en lugar de `409`). Despertar al worker apenas se encola minimiza el lag. Con la 2000006523491 el margen es chico: sus dos notificaciones salen una detrás de la otra, a 0,2 s, así que cualquier demora del worker mayor a eso la hace leer `cancelled`. `MELI_API_URL` con `localhost` en Windows suma esa demora (ver la tabla de variables); con `--delay` más alto en `fire` desaparece.
 
 ## Qué está flojo
 

@@ -9,7 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    meli_api_url: str = "http://localhost:8080"
+    # 127.0.0.1, not localhost: on Windows localhost tries IPv6 first and the mock only
+    # listens on IPv4, which delays every call to the mock.
+    meli_api_url: str = "http://127.0.0.1:8080"
     meli_timeout_seconds: float = Field(default=5.0, gt=0)
     db_path: str = "meli.db"
     items_file_path: Path = Path("../meli-challenge-fixtures/items.json")
