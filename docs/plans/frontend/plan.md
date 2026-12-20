@@ -62,3 +62,9 @@ Se lanzaron juntos desde `11fe703`: Sonnet, un worktree por vista, cada uno con 
    - a 390 px ninguna vista desborda la página: el menú se acomoda en dos filas y las tablas se desplazan dentro de su caja.
 5. ✅ README: requisitos, instalación y variable del panel, orden de arranque con puertos, comandos, problemas conocidos, decisiones y qué queda flojo. Solo lo que se corrió y verificó.
 6. ✅ Resumen para el `PROMPTS.md` del autor, entregado en el chat.
+
+## Después de la integración
+
+- ✅ La ventana "Próxima a preparar" ahora también saca la orden de la cola, a pedido del autor. La referencia de diseño no tenía esa acción. Se resolvió con la misma confirmación de la fila ("Sí, sacar" y "Dejarla"):
+  - al abrirla, el foco va a "Dejarla", y al cerrarla vuelve a "Sacar de la cola";
+  - la confirmación recuerda si se pidió desde la ventana o desde la fila, y solo aparece en ese lugar.

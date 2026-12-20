@@ -243,8 +243,6 @@ El detalle está en [`docs/plans/frontend/plan.md`](docs/plans/frontend/plan.md)
 - **"Ver más" en Órdenes pagina por offset.** Si llega una orden nueva entre una página y la siguiente, la lista puede repetir una orden o saltearse una. Se arregla con paginación por cursor en `GET /orders`.
 - **"Pausamos N publicaciones" en Stock puede contar de más.** El modelo de publicación no guarda por qué está pausada, así que una que pausó el vendedor a mano se cuenta igual que una pausada por falta de stock.
 - **El nombre de un SKU en Stock sale de su primera publicación.** No hay un nombre de producto propio: si el SKU se vende en varias publicaciones con títulos distintos, se muestra el de la primera.
-- **La ventana "Próxima a preparar" no tiene botón para sacarla de la cola.** Hay que hacerlo desde su fila en la tabla.
-
 ## Qué haría con un día más
 
 - Armaría un panel de información más sólido para el vendedor. Todos los datos que pueden haber en la BD no sirven si un vendedor no los puede ver y entender y sacarles provecho.
