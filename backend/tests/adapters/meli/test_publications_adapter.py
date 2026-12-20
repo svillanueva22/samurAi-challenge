@@ -1,0 +1,102 @@
+import httpx
+import pytest
+import respx
+
+from src.adapters.meli.publications_adapter import MeliPublicationsAdapter
+from src.domain.models.publications import (
+    Publication,
+    PublicationStatus,
+    Variation,
+    VariationStatus,
+)
+from src.shared.exceptions import ExternalAPIError, NotFoundError
+from tests.adapters.meli.conftest import load_fixture
+
+
+@pytest.fixture
+def adapter(http_client: httpx.AsyncClient) -> MeliPublicationsAdapter:
+    return MeliPublicationsAdapter(http_client)
+
+
+async def test_get_publication_when_publication_has_variations_returns_publication_with_variations(
+    adapter, meli_api: respx.MockRouter
+):
+    # 1. Arrange
+    PUBLICATION_ID = "MLA1100000001"
+    meli_api.get(f"/items/{PUBLICATION_ID}").respond(200, json=load_fixture("item_with_variations.json"))
+    EXPECTED = Publication(
+        id=PUBLICATION_ID,
+        title="Remera lisa algodón",
+        status=PublicationStatus.ACTIVE,
+        paused_reason=None,
+        variations=[
+            Variation(
+                marketplace_variation_id=111001,
+                sku="REM-NEG-M",
+                status=VariationStatus.ACTIVE,
+                paused_reason=None,
+            ),
+            Variation(
+                marketplace_variation_id=111002,
+                sku="REM-NEG-L",
+                status=VariationStatus.ACTIVE,
+                paused_reason=None,
+            ),
+        ],
+    )
+
+    # 2. Act
+    result = await adapter.get_publication(PUBLICATION_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_get_publication_when_publication_has_no_variations_returns_publication_with_synthetic_variation(
+    adapter, meli_api: respx.MockRouter
+):
+    # 1. Arrange
+    PUBLICATION_ID = "MLA1100000004"
+    meli_api.get(f"/items/{PUBLICATION_ID}").respond(200, json=load_fixture("item_without_variations.json"))
+    EXPECTED = Publication(
+        id=PUBLICATION_ID,
+        title="Gorra trucker negra",
+        status=PublicationStatus.ACTIVE,
+        paused_reason=None,
+        variations=[
+            Variation(
+                marketplace_variation_id=None,
+                sku="GOR-001",
+                status=VariationStatus.ACTIVE,
+                paused_reason=None,
+            ),
+        ],
+    )
+
+    # 2. Act
+    result = await adapter.get_publication(PUBLICATION_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_get_publication_when_api_returns_404_raises_not_found_error(adapter, meli_api: respx.MockRouter):
+    # 1. Arrange
+    MISSING_PUBLICATION_ID = "MLA9999999999"
+    meli_api.get(f"/items/{MISSING_PUBLICATION_ID}").respond(404)
+
+    # 2. Act / 3. Assert
+    with pytest.raises(NotFoundError):
+        await adapter.get_publication(MISSING_PUBLICATION_ID)
+
+
+async def test_get_publication_when_api_returns_500_raises_external_api_error(
+    adapter, meli_api: respx.MockRouter
+):
+    # 1. Arrange
+    PUBLICATION_ID = "MLA1100000004"
+    meli_api.get(f"/items/{PUBLICATION_ID}").respond(500)
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ExternalAPIError):
+        await adapter.get_publication(PUBLICATION_ID)
