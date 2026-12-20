@@ -124,13 +124,17 @@ backend/src/
 
 El detalle de la implementación de cada feature está en los planes de [`docs/plans/{feature}`](docs/plans/). 
 
-- Usé SQLite para recrear todas las estructura como si estuvieran en una BD en producción. Me pareció lo más realista para un servicio en producción. Todas las estructuras fueron diseñadas como esquemas relacionales en la BD.
+- Usé SQLite para recrear todas las estructuras como si estuvieran en una BD en producción. Me pareció lo más realista para un servicio en producción. Todas las estructuras fueron diseñadas como esquemas relacionales en la BD.
 - Se recrea la BD y el servicio en cada arranque. No hay persistencia entre ejecuciones. Me pareció adecuado para los fines del challenge.
-- Diseñé las tablas para soportar solo un vendedor. Las órdenes del dataset eran todas del mismo user_id. Entiendo que las integracinoes se hacen por vendedor, por eso armé las tablas así. Si no, se agregaría una tabla users y una foreign key en todas las tablas para distinguir de que vendedor es cada orden.
+- Diseñé las tablas para soportar solo un vendedor. Las órdenes del dataset eran todas del mismo user_id. Entiendo que las integraciones se hacen por vendedor, por eso armé las tablas así. Si no, se agregaría una tabla users y una foreign key en todas las tablas para distinguir de qué vendedor es cada orden.
 - Normalicé todas las fechas a UTC y para la dispatch date se calcula después el horario contra UTC-3
-- El webhook encola la notificación y despierta a un worker asíncronico para hacer el fetch de la orden para responderle 200 rápido a Meli y que no reenvie la notificación.
+- El webhook encola la notificación y despierta a un worker asincrónico para hacer el fetch de la orden para responderle 200 rápido a Meli y que no reenvíe la notificación.
 - Diagramé la relación SKU <-> variaciones <-> publicaciones como 3 tablas. Cada publicación puede tener N variaciones y un SKU N variaciones en distintas publicaciones.
 - Todos los items tienen al menos una variación. Chequeos de stock no negativo en capa de servicios y con un CHECK en la BD (stock no negativo no me parece regla de negocio, es regla de integridad)
+- Los ítems sin SKU no tienen stock que descontar: la orden se toma igual, queda con `stock_status = untracked` y entra a la cola de despacho.
+- Las órdenes pagadas antes del conteo de `stock.json` (`as_of`) no descuentan stock, porque el conteo ya las incluye. Quedan `counted_in_snapshot` y entran a la cola.
+- Las órdenes Full (`fulfillment`) no descuentan stock ni entran a la cola de nuestro warehouse.
+- Si no alcanza el stock para cumplir una orden, la orden queda en `insufficient`, se crea una alerta y no entra a la cola porque no se puede despachar. El stock se asigna por orden de llegada, no por fecha de pago.
 - La cola de despacho es un índice parcial sobre la tabla `orders`. Es un B-tree sobre `(required_dispatch_date, date_closed, id)` con un `WHERE` asegurando pertenencia a la cola, así que ordena con los criterios de la cola.
 - Se separa el estado de una orden en Meli del estado de una orden en el warehouse. En Meli la orden puede estar paid, pero si en el warehouse no tiene stock no se pone en la cola porque no se podría despachar. El índice de la cola solo afecta a las órdenes cuyos estados de Meli y del warehouse sean aptos para despachar y luego ordena.
 - No armé la cola en memoria porque no me pareció realista para producción y con un índice se puede pasar así como está a una BD de Postgres y estar apto para producción.
