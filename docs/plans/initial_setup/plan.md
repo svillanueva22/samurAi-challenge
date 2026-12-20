@@ -163,7 +163,7 @@ Las tomamos acá para que la estructura las soporte. El detalle va en el plan de
 | Base de datos | SQLite, recreada en cada arranque. Lo que importa es que el estado persista mientras corre el proceso y que las escrituras concurrentes no se pisen (transacciones, `last_updated`). |
 | Webhook de Meli | Valida y guarda la notificación en una cola en SQLite y responde 200 enseguida. La búsqueda de la orden y el procesamiento los hace un worker. |
 | Worker | Tarea asyncio dentro de la app (en `src/workers/`), que se arranca y se detiene en el `lifespan`. |
-| Vendedores | **Multi-vendedor completo:** `seller_id` en todas las tablas, endpoints filtrados por vendedor, y stock y publicaciones por vendedor. |
+| Vendedores | **Un solo vendedor** (reemplaza la decisión original de multi-vendedor, que venía de un malentendido). No hay `seller_id` en las tablas ni filtros por vendedor en los endpoints; el id del vendedor está en settings (`SELLER_ID`) y solo se usa para ignorar notificaciones de otro `user_id`. Ver `docs/plans/orders_ingestion/plan.md`. |
 | Montos | `Decimal` en el dominio y `TEXT` en SQLite. |
 
 ### Hallazgos de los fixtures (para la Etapa 1)
