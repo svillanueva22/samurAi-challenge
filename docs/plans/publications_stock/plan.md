@@ -72,7 +72,7 @@ backend/src/
 │       └── orders_adapter.py         # + set_stock_status, stock_status en el listado
 ├── services/
 │   ├── stock_service.py              # load_initial_stock(), apply_order(), get_sku()
-│   ├── publications_service.py       # save_catalog(), pause_sku(), reactivate_sku(), list_by_sku(), list_publications()
+│   ├── publications_service.py       # fetch_catalog(), save_catalog(), pause_sku(), reactivate_sku(), list_by_sku(), list_publications()
 │   ├── alerts_service.py             # raise_insufficient_stock(), resolve_for_order(), list_alerts()
 │   └── orders_service.py             # sync_order() aplica el stock y devuelve SyncResult
 ├── api/routes/
@@ -270,11 +270,13 @@ CREATE INDEX idx_alerts_listing ON alerts (created_at DESC, id DESC);
 
 ## Servicios
 
-### `StockService(stock, warehouse_stock, marketplace_publications, publications_service, alerts_service, seller_id, clock)`
+### `StockService(stock, warehouse_stock, publications_service, alerts_service, seller_id, clock)`
 
-**`load_initial_stock() -> None`** (lo llama el `lifespan` después de `reset_database`)
-1. `warehouse_stock.get_snapshot()` y `marketplace_publications.list_publications()`.
-2. Si el `seller_id` del snapshot no es `SELLER_ID` → error y el arranque falla.
+Usa solo los ports de stock (`StockPort` y `WarehouseStockPort`). El catálogo lo lee y lo guarda `PublicationsService`, dueño de los ports de publicaciones.
+
+**`load_initial_stock() -> InitialStockLoad`** (lo llama el `lifespan` después de `reset_database`; devuelve los productos, los SKUs en 0 y las publicaciones guardadas, para poder testearlo por su resultado)
+1. `warehouse_stock.get_snapshot()`. Si su `seller_id` no es `SELLER_ID` → `InvalidExternalResponseError` y el arranque falla (antes de leer el catálogo).
+2. `publications_service.fetch_catalog()`.
 3. Los SKUs de las variaciones que no están en el snapshot se crean con stock 0 (warning).
 4. `stock.create_products(...)` con `counted_at = as_of`.
 5. `publications_service.save_catalog(publications, out_of_stock_skus)`.
@@ -296,9 +298,11 @@ CREATE INDEX idx_alerts_listing ON alerts (created_at DESC, id DESC);
   4. Por cada SKU que pasó de 0 a más de 0 → `publications_service.reactivate_sku` → `RETURNED`.
 - Cualquier otro status → `NONE`.
 
-**`get_sku(sku) -> SkuStock`**: `stock.get_product(sku)` (`NotFoundError` → 404) y `publications_service.list_by_sku(sku)`.
+**`get_sku(sku) -> SkuStock`**: `stock.get_product(sku)` (`NotFoundError` → 404) y `publications_service.list_by_sku(sku)`. `SkuStock(sku, stock, counted_at, publications)` es un modelo nuevo en `domain/models/stock.py`.
 
-### `PublicationsService(publications)`
+### `PublicationsService(publications, marketplace_publications)`
+
+- `fetch_catalog() -> list[Publication]`: `marketplace_publications.list_publications()`. Solo delega.
 
 - `save_catalog(publications, out_of_stock_skus)`: pausa (motivo `out_of_stock`) las variaciones de esos SKUs y las publicaciones activas que quedan sin variaciones activas, y las guarda.
 - `pause_sku(sku) -> list[Publication]`: aplica la regla de pausa a las publicaciones de `find_by_sku` y guarda solo las que cambiaron. Devuelve las cambiadas.
@@ -356,7 +360,7 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
 
 ### `tests/services/`
 
-`test_stock_service.py` (mockea `StockPort`, `WarehouseStockPort`, `MarketplacePublicationsPort`, `PublicationsService` y `AlertsService`):
+`test_stock_service.py` (mockea `StockPort`, `WarehouseStockPort`, `PublicationsService` y `AlertsService`):
 - `apply_order` con `paid`:
   - stock suficiente → `DEDUCTED` con su movimiento,
   - dos líneas del mismo SKU → un movimiento con la suma,
@@ -401,7 +405,13 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
    - `list_publications` no tiene filtros: sus tests cubren los escenarios 1 a 4 de paginación.
    - `products` usa un `id` propio como PK y `sku` UNIQUE; `stock_movements` y `variations` referencian por `product_id`. El id no sale de los adapters: el dominio, los ports y la API (`GET /stock/{sku}`) siguen hablando en SKU. Un SKU inexistente en `record_movements` o en `create_publications` es `NotFoundError` y no se escribe nada.
    - El `stock_status` sembrado en las órdenes del dataset no es coherente con el ledger ni con las alertas: cada tabla se prueba por separado en los tests de adapters.
-4. **Servicios:** `PublicationsService`, `AlertsService`, `StockService` y los cambios en `OrdersService` y `NotificationsService`, con sus tests.
+4. ✅ **Servicios:** `PublicationsService`, `AlertsService`, `StockService` y los cambios en `OrdersService` y `NotificationsService`, con sus tests.
+   - Regla de pausa: la publicación se pausa solo si estaba `active`, esta llamada pausó al menos una de sus variaciones y no le queda ninguna activa. Una publicación `closed`, `under_review` o pausada sin motivo conserva su status aunque se pausen sus variaciones.
+   - Regla de reactivación: la publicación vuelve a `active` si está pausada por `out_of_stock` y tiene alguna variación activa, aunque en esta llamada no haya cambiado ninguna variación.
+   - En un `ConflictError`, `StockService` vuelve a leer productos **y** ledger antes de reintentar: si otro escritor ya registró la venta de la orden, devuelve `DEDUCTED`.
+   - Un `ConflictError` que sobrevive a los 3 intentos de `StockService` deja la notificación en `failed`, no se reintenta: la orden ya quedó guardada, así que un reintento daría `SKIPPED` y el stock no se aplicaría nunca. `failed` lo deja visible.
+   - Movimientos, `paused_skus`, `reactivated_skus` y productos salen ordenados por SKU.
+   - `config/dependencies.py` ya arma `StockService` y `PublicationsService`, con las rutas de los archivos como constantes temporales hasta el paso 5.
 5. **Arranque y API:** carga en el `lifespan` antes de arrancar el worker, settings, `.env.example`, dependencias y las rutas `stock`, `items` y `alerts`.
 6. **Verificación manual y docs:** correr el mock y `fire` (como en la Etapa 1). Resultado esperado:
    - Stock: REM-NEG-M 5, REM-NEG-L 4, GOR-001 24, ZAP-42 0, ZAP-43 2, BOT-500 0.
@@ -414,3 +424,4 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
 - Sincronizar pausas y reactivaciones con Meli (`PUT /items/{id}`) con un outbox, y procesar los topics `items` para enterarse de cambios hechos en Meli.
 - `GET /stock` con todos los SKUs (lo va a necesitar el front de la Etapa 5).
 - Resolver una alerta a mano desde la API.
+- Convergencia ante fallas a mitad de `apply_order`: si se registra la venta y después falla la pausa o la resolución de la alerta, reprocesar la orden da "ya descontada" y no vuelve a pausar. Con un solo proceso que no se corta no pasa; si cambia, los caminos "ya descontada" y "ya devuelta" deberían volver a pausar los SKUs en 0 y resolver la alerta (las dos cosas son idempotentes).

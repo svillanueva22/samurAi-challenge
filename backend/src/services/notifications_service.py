@@ -85,20 +85,28 @@ class NotificationsService:
         order_id = int(match.group(1))
         # How each error is handled is notification state, so it's decided here.
         try:
-            upsert = await self._orders_service.sync_order(order_id)
+            sync = await self._orders_service.sync_order(order_id)
         except NotFoundError as exc:
             return await self._discard(notification_id, _describe(exc))
         except ExternalAPIError as exc:
             return await self._retry_or_fail(queued, _describe(exc))
         except Exception as exc:
-            # InvalidExternalResponseError or an unexpected error: retrying won't fix it.
+            # InvalidExternalResponseError, a ConflictError that outlived StockService's own
+            # retries, or an unexpected error. Not retried: the order is already saved, so a
+            # retry would be SKIPPED and the stock never applied. FAILED keeps it visible.
             logger.exception("Falló el procesamiento de la notificación %s", notification_id)
             return await self._fail(notification_id, _describe(exc))
 
         await self._notifications.mark_done(notification_id, self._clock())
-        logger.info("Notificación %s procesada: orden %s %s", notification_id, order_id, upsert)
+        logger.info(
+            "Notificación %s procesada: orden %s %s, stock %s",
+            notification_id,
+            order_id,
+            sync.upsert,
+            sync.stock_status,
+        )
         return ProcessOutcome(
-            notification_id=notification_id, status=NotificationStatus.DONE, upsert=upsert
+            notification_id=notification_id, status=NotificationStatus.DONE, sync=sync
         )
 
     async def _discard(self, notification_id: str, reason: str) -> ProcessOutcome:

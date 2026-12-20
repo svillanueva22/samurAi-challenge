@@ -5,6 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from src.domain.models.alerts import Alert
 from src.domain.models.orders import OrderStockStatus
+from src.domain.models.publications import Publication
 
 
 class Product(BaseModel):
@@ -54,3 +55,24 @@ class StockOutcome(BaseModel):
     paused_skus: list[str]
     reactivated_skus: list[str]
     alert: Alert | None  # the alert created or resolved
+
+
+class InitialStockLoad(BaseModel):
+    """Resultado de la carga inicial del stock y del catálogo."""
+
+    model_config = ConfigDict(frozen=True)
+
+    products: list[Product]  # by SKU
+    out_of_stock_skus: list[str]  # products with stock 0, sorted
+    publications: list[Publication]  # the catalog as saved, with the out-of-stock pauses applied
+
+
+class SkuStock(BaseModel):
+    """El stock de un SKU y las publicaciones que lo venden, con todas sus variaciones."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sku: str
+    stock: int = Field(ge=0)
+    counted_at: AwareDatetime
+    publications: list[Publication]
