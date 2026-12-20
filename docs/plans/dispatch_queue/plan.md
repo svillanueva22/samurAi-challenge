@@ -301,7 +301,7 @@ Una zona horaria inválida hace fallar el arranque.
 
 ## Para después (no entra en esta etapa)
 
-- `GET /dispatch` paginado con toda la cola en orden, separada por fecha límite (lo pide el front de la Etapa 5).
+- ✅ Hecho en la Etapa 5 (`docs/plans/frontend/`): `GET /dispatch` paginado con toda la cola en orden (`OrdersPort.list_dispatch_queue`, con `INDEXED BY` sobre el mismo índice parcial, y `due_status` calculado en `OrdersService.list_dispatch_queue`).
 - Informar el despacho a Meli (en la API real, el envío pasa a `shipped`) y procesar el topic `shipments`.
 - Días hábiles y feriados en la regla de fecha.
 - Un `stock_status` para la devolución física de una orden cancelada después de despachar.

@@ -847,6 +847,113 @@ async def test_next_dispatch_when_queue_is_empty_returns_none(empty_connection):
     assert result is None
 
 
+# --- list_dispatch_queue ---------------------------------------------------------
+# The queue has no filters: the four unfiltered pagination scenarios apply.
+# Queue order (see initial-test-data.sql): 110, 111, 109, 101, 104.
+
+QUEUE_TOTAL = 5
+
+
+async def test_list_dispatch_queue_when_queue_is_empty_returns_empty_page(empty_connection):
+    # 1. Arrange
+    adapter = SqliteOrdersAdapter(empty_connection)
+    EXPECTED = Page[Order](items=[], total=0, page=1, page_size=PAGE_SIZE)
+
+    # 2. Act
+    result = await adapter.list_dispatch_queue(1, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_dispatch_queue_when_first_page_returns_first_by_date_then_closed_then_id(
+    adapter,
+):
+    # 1. Arrange
+    # Same tie-breaks as next_dispatch; 112, 113 and 103 have an earlier date but are not in
+    # the queue.
+    EXPECTED = _page([110, 111], total=QUEUE_TOTAL, page=1)
+
+    # 2. Act
+    result = await adapter.list_dispatch_queue(1, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_dispatch_queue_when_second_page_returns_next_orders(adapter):
+    # 1. Arrange
+    EXPECTED = _page([109, 101], total=QUEUE_TOTAL, page=2)
+
+    # 2. Act
+    result = await adapter.list_dispatch_queue(2, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_dispatch_queue_when_last_page_returns_remaining_orders(adapter):
+    # 1. Arrange
+    EXPECTED = _page([104], total=QUEUE_TOTAL, page=3)
+
+    # 2. Act
+    result = await adapter.list_dispatch_queue(3, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_dispatch_queue_when_page_is_out_of_range_returns_last_page(adapter):
+    # 1. Arrange
+    OUT_OF_RANGE_PAGE = 99
+    EXPECTED = _page([104], total=QUEUE_TOTAL, page=3)
+
+    # 2. Act
+    result = await adapter.list_dispatch_queue(OUT_OF_RANGE_PAGE, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+# --- find_orders -----------------------------------------------------------------
+
+
+async def test_find_orders_when_orders_exist_returns_them_with_items_by_id(adapter):
+    # 1. Arrange
+    ORDER_IDS = [102, 106]
+    EXPECTED = {102: DATASET[102], 106: DATASET[106]}
+
+    # 2. Act
+    result = await adapter.find_orders(ORDER_IDS)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_find_orders_when_an_order_does_not_exist_leaves_it_out(adapter):
+    # 1. Arrange
+    MISSING_ORDER_ID = 999
+    ORDER_IDS = [101, MISSING_ORDER_ID]
+    EXPECTED = {101: DATASET[101]}
+
+    # 2. Act
+    result = await adapter.find_orders(ORDER_IDS)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_find_orders_when_no_ids_are_given_returns_empty_dict(adapter):
+    # 1. Arrange
+    ORDER_IDS: list[int] = []
+
+    # 2. Act
+    result = await adapter.find_orders(ORDER_IDS)
+
+    # 3. Assert
+    assert result == {}
+
+
 # --- mark_dispatched / remove_from_dispatch -------------------------------------------
 
 

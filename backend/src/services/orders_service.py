@@ -2,17 +2,25 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import date, datetime, time, timedelta, tzinfo
 
+from src.domain.models.alerts import Alert, AlertFilters
 from src.domain.models.orders import (
+    DueStatus,
+    FulfillmentStatus,
+    ListedOrder,
     LogisticType,
     Order,
     OrderFilters,
     OrderStatus,
     OrderStockStatus,
+    QueuedOrder,
     SyncResult,
+    UnfulfillableLine,
+    UnfulfillableOrder,
     UpsertResult,
 )
 from src.domain.ports.marketplace_orders_port import MarketplaceOrdersPort
 from src.domain.ports.orders_port import OrdersPort
+from src.services.alerts_service import AlertsService
 from src.services.stock_service import StockService
 from src.shared.exceptions import ConflictError, NotFoundError
 from src.shared.pagination import Page
@@ -25,6 +33,16 @@ _QUEUEABLE_STOCK_STATUSES = frozenset(
         OrderStockStatus.DEDUCTED,
         OrderStockStatus.UNTRACKED,
         OrderStockStatus.COUNTED_IN_SNAPSHOT,
+    }
+)
+
+# Marketplace statuses of an order that hasn't been paid yet.
+_AWAITING_PAYMENT_STATUSES = frozenset(
+    {
+        OrderStatus.CONFIRMED,
+        OrderStatus.PAYMENT_REQUIRED,
+        OrderStatus.PAYMENT_IN_PROCESS,
+        OrderStatus.PARTIALLY_PAID,
     }
 )
 
@@ -65,6 +83,52 @@ def required_dispatch_date(
     return None
 
 
+def due_status(required_dispatch_date: date, today: date) -> DueStatus:
+    """Qué tan cerca está la fecha límite respecto de `today` (el día actual en Argentina).
+
+    `later` solo aparece si la fecha es posterior a mañana, por ejemplo si el pago llegó con
+    una fecha futura: la regla de despacho nunca da más de un día después del pago.
+    """
+    if required_dispatch_date < today:
+        return DueStatus.OVERDUE
+    if required_dispatch_date == today:
+        return DueStatus.TODAY
+    if required_dispatch_date == today + timedelta(days=1):
+        return DueStatus.TOMORROW
+    return DueStatus.LATER
+
+
+def fulfillment_status(order: Order) -> FulfillmentStatus:
+    """La situación de despacho de la orden, con esta precedencia:
+
+    1. Despachada o sacada de la cola por el vendedor: es lo último que hizo con ella, aunque
+       después el marketplace la haya cancelado.
+    2. Cancelada: `stock_returned` si había descontado stock y se devolvió.
+    3. Paga: en la cola si entró (`required_dispatch_date`), sin stock si no alcanzó, o Full.
+    4. Pendiente de pago.
+    5. Cualquier otro caso: `none`.
+    """
+    if order.dispatched_at is not None:
+        return FulfillmentStatus.DISPATCHED
+    if order.dispatch_removed_at is not None:
+        return FulfillmentStatus.REMOVED
+    if order.status == OrderStatus.CANCELLED:
+        if order.stock_status == OrderStockStatus.RETURNED:
+            return FulfillmentStatus.STOCK_RETURNED
+        return FulfillmentStatus.CANCELLED
+    if order.status == OrderStatus.PAID:
+        if order.required_dispatch_date is not None:
+            return FulfillmentStatus.QUEUED
+        if order.stock_status == OrderStockStatus.INSUFFICIENT:
+            return FulfillmentStatus.INSUFFICIENT_STOCK
+        if order.stock_status == OrderStockStatus.FULFILLMENT:
+            return FulfillmentStatus.FULFILLMENT
+        return FulfillmentStatus.NONE
+    if order.status in _AWAITING_PAYMENT_STATUSES:
+        return FulfillmentStatus.AWAITING_PAYMENT
+    return FulfillmentStatus.NONE
+
+
 class OrdersService:
     """Órdenes: sincronización con el marketplace, listado y cola de despacho."""
 
@@ -73,6 +137,7 @@ class OrdersService:
         marketplace_orders: MarketplaceOrdersPort,
         orders: OrdersPort,
         stock_service: StockService,
+        alerts_service: AlertsService,
         *,
         dispatch_timezone: tzinfo,
         flex_cutoff: time,
@@ -81,6 +146,7 @@ class OrdersService:
         self._marketplace_orders = marketplace_orders
         self._orders = orders
         self._stock_service = stock_service
+        self._alerts_service = alerts_service
         self._dispatch_timezone = dispatch_timezone
         self._flex_cutoff = flex_cutoff
         self._clock = clock
@@ -101,8 +167,61 @@ class OrdersService:
             required_dispatch_date=dispatch_date,
         )
 
-    async def list_orders(self, filters: OrderFilters, page: int, page_size: int) -> Page[Order]:
-        return await self._orders.list_orders(filters, page, page_size)
+    async def list_orders(
+        self, filters: OrderFilters, page: int, page_size: int
+    ) -> Page[ListedOrder]:
+        """Órdenes por fecha de creación descendente, cada una con su situación de despacho."""
+        orders = await self._orders.list_orders(filters, page, page_size)
+        return Page[ListedOrder](
+            items=[
+                ListedOrder(**dict(order), fulfillment_status=fulfillment_status(order))
+                for order in orders.items
+            ],
+            total=orders.total,
+            page=orders.page,
+            page_size=orders.page_size,
+        )
+
+    async def list_dispatch_queue(self, page: int, page_size: int) -> Page[QueuedOrder]:
+        """La cola de despacho en orden de preparación, con qué tan cerca está cada fecha límite."""
+        queue = await self._orders.list_dispatch_queue(page, page_size)
+        today = self._today()
+        return Page[QueuedOrder](
+            items=[
+                QueuedOrder(
+                    **dict(order),
+                    # Every order in the queue has a date: it's part of the queue condition.
+                    due_status=due_status(order.required_dispatch_date, today),
+                )
+                for order in queue.items
+            ],
+            total=queue.total,
+            page=queue.page,
+            page_size=queue.page_size,
+        )
+
+    async def list_unfulfillable(self, page: int, page_size: int) -> Page[UnfulfillableOrder]:
+        """Órdenes con una alerta abierta de stock insuficiente, por alerta más reciente.
+
+        No entran a la cola, así que la fecha límite se calcula acá con la regla de la cola,
+        sin guardarla.
+        """
+        alerts = await self._alerts_service.list_alerts(
+            AlertFilters(resolved=False), page, page_size
+        )
+        orders = await self._orders.find_orders([alert.order_id for alert in alerts.items])
+        today = self._today()
+        items = []
+        for alert in alerts.items:
+            order = orders.get(alert.order_id)
+            if order is None:
+                # alerts.order_id references orders: only a broken database gets here.
+                logger.error("Alerta %s de la orden %s inexistente", alert.id, alert.order_id)
+                continue
+            items.append(self._unfulfillable(alert, order, today))
+        return Page[UnfulfillableOrder](
+            items=items, total=alerts.total, page=alerts.page, page_size=alerts.page_size
+        )
 
     async def next_dispatch(self) -> Order | None:
         """La primera orden de la cola de despacho, sin sacarla. `None` si la cola está vacía."""
@@ -118,6 +237,41 @@ class OrdersService:
         """Saca a mano una orden de la cola de despacho y la devuelve."""
         return await self._leave_queue(
             order_id, _needs_removal, self._orders.remove_from_dispatch, "dispatch_removed_at"
+        )
+
+    def _today(self) -> date:
+        return self._clock().astimezone(self._dispatch_timezone).date()
+
+    def _unfulfillable(self, alert: Alert, order: Order, today: date) -> UnfulfillableOrder:
+        dispatch_date = (
+            required_dispatch_date(
+                order.logistic_type, order.date_closed, self._dispatch_timezone, self._flex_cutoff
+            )
+            if order.date_closed is not None
+            else None
+        )
+        titles: dict[str, str] = {}
+        for item in order.items:
+            if item.sku is not None:
+                titles.setdefault(item.sku, item.title)
+        return UnfulfillableOrder(
+            order_id=order.id,
+            alert_id=alert.id,
+            alerted_at=alert.created_at,
+            logistic_type=order.logistic_type,
+            date_closed=order.date_closed,
+            required_dispatch_date=dispatch_date,
+            due_status=due_status(dispatch_date, today) if dispatch_date is not None else None,
+            lines=[
+                UnfulfillableLine(
+                    sku=shortage.sku,
+                    title=titles.get(shortage.sku),
+                    requested=shortage.requested,
+                    available=shortage.available,
+                    missing=shortage.requested - shortage.available,
+                )
+                for shortage in alert.info
+            ],
         )
 
     def _dispatch_date(self, order: Order, stock_status: OrderStockStatus) -> date | None:

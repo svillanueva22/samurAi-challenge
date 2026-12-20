@@ -1,9 +1,21 @@
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Request, Response, status
 
+from src.api.pagination import Pagination, set_pagination_headers
 from src.config.dependencies import OrdersServiceDep
-from src.domain.models.orders import Order
+from src.domain.models.orders import Order, QueuedOrder
 
 router = APIRouter(tags=["dispatch"])
+
+
+@router.get("/dispatch")
+async def list_dispatch_queue(
+    request: Request, response: Response, service: OrdersServiceDep, pagination: Pagination
+) -> list[QueuedOrder]:
+    """La cola de despacho en orden de preparación (fecha límite, fecha de pago e id), con
+    `due_status` según el día actual en Argentina. La paginación va en `X-Total-Count` y `Link`."""
+    page = await service.list_dispatch_queue(pagination.page, pagination.page_size)
+    set_pagination_headers(request, response, page)
+    return page.items
 
 
 @router.get(
