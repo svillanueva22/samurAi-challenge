@@ -7,6 +7,10 @@
 - A partir de la Etapa 2, me concentré más en los planes y dejé la implementación para que la delegue un agente orquestador a otros agentes workers. Cuando termina un worker, tanto el orquestador como yo revisamos el código y el orquestador corre los tests.
 - Documenté los planes de cada feature en el directorio `/docs/plans/{feature}`. Me sirve para yo saber lo que está hecho y como referencia para los agentes. El único cuidado que hay que tener con esto es que te puede quedar un plan desactualizado o deprecado y puede ser engañoso para los agentes.
 
+## Qué parte del código entiendo menos
+
+- Entiendo la arquitectura global del proyecto y las decsiones de lógica de negocio. Tomé todas esas decisiones yo. Las únicas partes de código que no revisé son los tests (confié todo en una skill que estuve usando en otros proyectos). Los adapters tampoco los revisé muy exhaustivamente, sobre todo el de Meli porque su implementación era bastante sencilla.
+
 ## Prompt Inicial (estructura de proyecto)
 
 ### Mi prompt:
@@ -366,10 +370,7 @@ El README alcanza para levantar todo desde cero.
 
 Leé el back y design/, y mostrame en pocas líneas: el contrato real, los endpoints que vas a agregar y cualquier contradicción con este prompt. Si no hay contradicciones que cambien el alcance, seguí con la Fase 0 sin esperar respuesta. [frontend-handoff.zip]
 ```
-
+### Respuesta
+```
 El thread [Etapa 5: frontend del panel de vendedor] arrancó como orquestador, con tu prompt. Lo reinicié con contexto limpio, así no arrastra mis instrucciones anteriores
 ```
-
-## Qué parte del código entiendo menos
-
-_Pendiente de completar._
