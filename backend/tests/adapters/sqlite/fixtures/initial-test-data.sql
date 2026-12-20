@@ -20,21 +20,21 @@
 --
 -- Dispatch queue (ours; dates are arbitrary: they don't have to match the dispatch rule).
 -- Queue = status 'paid' AND required_dispatch_date IS NOT NULL AND dispatched_at IS NULL
--- AND dispatch_removed_at IS NULL. Expected order of next_dispatch, first to last:
---   109  2026-10-21, closed 18:01: the earliest date wins although its date_closed is the
---        latest of the queue (the date comes before date_closed).
---   101  2026-10-22, closed 10:05 \ same date, different date_closed:
---   104  2026-10-22, closed 13:01 /  the oldest date_closed goes first.
---   110  2026-10-23, closed 20:01 \ same date and same date_closed: the id breaks the tie.
---   111  2026-10-23, closed 20:01 /  (inserted after 110 on purpose: insertion order is irrelevant).
+-- AND dispatch_removed_at IS NULL. Expected order of the queue, first to last:
+--   110  2026-10-21, closed 20:01 \ same date and same date_closed: the id breaks the tie
+--   111  2026-10-21, closed 20:01 /  (111 is inserted before 110: insertion order is irrelevant).
+--   109  2026-10-21, closed 21:30: same date as 110 but paid later. It has a lower id, so it
+--        would be first if the queue skipped date_closed ("a igual fecha, la de pago más antigua").
+--   101  2026-10-22, closed 10:05 \ a later date, although both were paid before 110:
+--   104  2026-10-22, closed 13:01 /  the date comes before date_closed.
 -- Not in the queue (each of them would be first if the condition let it in: date 2026-10-19 or NULL):
 --   112  paid, dispatched (dispatched_at set), date 2026-10-19.
 --   113  paid, removed by the seller (dispatch_removed_at set), date 2026-10-19.
 --   103  cancelled with a date 2026-10-19: left through the marketplace.
 --   102  paid without a date (insufficient: it never entered).
 --   105, 106, 107, 108: no date.
--- 109 is also the order for mark_dispatched / remove_from_dispatch (no other test touches it
--- in the same database: each test gets a fresh one).
+-- 109 (in the queue, not first) is also the order for mark_dispatched / remove_from_dispatch
+-- (no other test touches it in the same database: each test gets a fresh one).
 -- ---------------------------------------------------------------------------
 INSERT INTO orders (id, status, date_created, date_closed, last_updated, total_amount, currency_id, shipping_id, logistic_type, stock_status, required_dispatch_date, dispatched_at, dispatch_removed_at) VALUES
     (101, 'paid',      '2026-10-20T10:00:00.000000Z', '2026-10-20T10:05:00.000000Z', '2026-10-20T10:05:00.000000Z', '37000',    'ARS', 5001, 'self_service', 'deducted', '2026-10-22', NULL, NULL),
@@ -51,10 +51,10 @@ INSERT INTO orders (id, status, date_created, date_closed, last_updated, total_a
     -- 108: no shipment (shipping_id and logistic_type NULL).
     (108, 'paid',      '2026-10-20T17:00:00.000000Z', '2026-10-20T17:01:00.000000Z', '2026-10-20T17:01:00.000000Z', '9800',     'ARS', NULL, NULL, 'none', NULL, NULL, NULL),
     -- 109-113: the dispatch queue scenarios (see above).
-    (109, 'paid',      '2026-10-20T18:00:00.000000Z', '2026-10-20T18:01:00.000000Z', '2026-10-20T18:01:00.000000Z', '9800',     'ARS', 5009, 'self_service', 'deducted', '2026-10-21', NULL, NULL),
+    (109, 'paid',      '2026-10-20T18:00:00.000000Z', '2026-10-20T21:30:00.000000Z', '2026-10-20T21:30:00.000000Z', '9800',     'ARS', 5009, 'self_service', 'deducted', '2026-10-21', NULL, NULL),
     -- 111 before 110 on purpose.
-    (111, 'paid',      '2026-10-20T20:00:00.000000Z', '2026-10-20T20:01:00.000000Z', '2026-10-20T20:01:00.000000Z', '9800',     'ARS', 5011, 'drop_off', 'deducted', '2026-10-23', NULL, NULL),
-    (110, 'paid',      '2026-10-20T19:00:00.000000Z', '2026-10-20T20:01:00.000000Z', '2026-10-20T20:01:00.000000Z', '9800',     'ARS', 5010, 'cross_docking', 'deducted', '2026-10-23', NULL, NULL),
+    (111, 'paid',      '2026-10-20T20:00:00.000000Z', '2026-10-20T20:01:00.000000Z', '2026-10-20T20:01:00.000000Z', '9800',     'ARS', 5011, 'drop_off', 'deducted', '2026-10-21', NULL, NULL),
+    (110, 'paid',      '2026-10-20T19:00:00.000000Z', '2026-10-20T20:01:00.000000Z', '2026-10-20T20:01:00.000000Z', '9800',     'ARS', 5010, 'cross_docking', 'deducted', '2026-10-21', NULL, NULL),
     (112, 'paid',      '2026-10-20T21:00:00.000000Z', '2026-10-20T21:01:00.000000Z', '2026-10-20T21:01:00.000000Z', '9800',     'ARS', 5012, 'self_service', 'deducted', '2026-10-19', '2026-10-21T09:00:00.000000Z', NULL),
     (113, 'paid',      '2026-10-20T22:00:00.000000Z', '2026-10-20T22:01:00.000000Z', '2026-10-20T22:01:00.000000Z', '9800',     'ARS', 5013, 'cross_docking', 'deducted', '2026-10-19', NULL, '2026-10-21T09:30:00.000000Z');
 

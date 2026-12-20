@@ -177,8 +177,8 @@ DATASET = {
         109,
         OrderStatus.PAID,
         _utc(18, 0),
-        _utc(18, 1),
-        _utc(18, 1),
+        _utc(21, 30),
+        _utc(21, 30),
         "9800",
         5009,
         LogisticType.SELF_SERVICE,
@@ -197,7 +197,7 @@ DATASET = {
         LogisticType.CROSS_DOCKING,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
         stock_status=OrderStockStatus.DEDUCTED,
-        required_dispatch_date=date(2026, 10, 23),
+        required_dispatch_date=date(2026, 10, 21),
     ),
     111: _order(
         111,
@@ -210,7 +210,7 @@ DATASET = {
         LogisticType.DROP_OFF,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
         stock_status=OrderStockStatus.DEDUCTED,
-        required_dispatch_date=date(2026, 10, 23),
+        required_dispatch_date=date(2026, 10, 21),
     ),
     112: _order(
         112,
@@ -823,9 +823,11 @@ async def test_next_dispatch_when_queue_has_orders_returns_first_by_date_then_cl
     adapter,
 ):
     # 1. Arrange
-    # 109 has the earliest date and the latest date_closed of the queue. 112, 113 and 103
-    # (date 2026-10-19) would come first if the queue condition let them in.
-    EXPECTED = DATASET[109]
+    # 110 shares the earliest date with 109 and 111. 109 has a lower id but was paid later;
+    # 111 was paid at the same time but has a higher id. 101 and 104 were paid before 110 but
+    # have a later date. 112, 113 and 103 (date 2026-10-19) would come first if the queue
+    # condition let them in.
+    EXPECTED = DATASET[110]
 
     # 2. Act
     result = await adapter.next_dispatch()
