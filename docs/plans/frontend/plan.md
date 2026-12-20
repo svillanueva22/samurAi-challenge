@@ -54,6 +54,11 @@ Se lanzaron juntos desde `11fe703`: Sonnet, un worktree por vista, cada uno con 
    - Cola guarda el destino del foco en un ref, por el warning `set-state-in-effect`.
    - Se agregó prettier, porque las vistas llegaron con dos estilos distintos.
 3. ✅ Correr tipos, lint, formato, tests (34) y build del front, y también pytest (277) y ruff del back.
-4. Prueba de punta a punta con mock, servicio, front y `fire`, en puertos propios.
-5. Actualizar el README: cómo levantar todo desde cero, decisiones y qué queda flojo.
-6. Escribir el resumen para el `PROMPTS.md` del autor.
+4. ✅ Prueba de punta a punta con mock (8081), servicio (3001), front (5182) y `fire`, en el navegador:
+   - una cancelación por webhook saca la orden de la cola sola, sin recargar;
+   - despachar y sacar de la cola (con "Dejarla" y "Sí, sacar") actualizan la cola y el contador del menú, y al despachar el foco pasa a la orden siguiente;
+   - los filtros de Órdenes quedan en la URL y el total coincide;
+   - Stock muestra lo pausado y la publicación sin SKU, y Alertas la venta sin stock con su link a Stock;
+   - a 390 px ninguna vista desborda la página: el menú se acomoda en dos filas y las tablas se desplazan dentro de su caja.
+5. ✅ README: requisitos, instalación y variable del panel, orden de arranque con puertos, comandos, problemas conocidos, decisiones y qué queda flojo. Solo lo que se corrió y verificó.
+6. ✅ Resumen para el `PROMPTS.md` del autor, entregado en el chat.
