@@ -303,23 +303,26 @@ También se saca de la cabecera de `schema.sql` la convención "toda tabla lleva
 
 ```python
 class NotificationsWorker:
-    def __init__(self, service_factory, poll_interval): ...
-    def start(self) -> None          # crea la asyncio.Task
-    def wake(self) -> None           # event.set()
-    async def stop(self) -> None     # flag + event.set() + await task (con timeout; si no, cancel)
+    def __init__(self, poll_interval, stop_timeout=10): ...
+    def start(self, process_next) -> None  # crea la asyncio.Task
+    def wake(self) -> None                 # event.set(); no bloquea
+    async def stop(self) -> None           # flag + event.set() + espera la task; si pasa stop_timeout, la cancela
 
-    async def _run(self):
+    async def _run(self, process_next):
         while not stopping:
+            event.clear()                  # antes de procesar: un wake() que llega en el medio no se pierde
             try:
-                outcome = await service.process_next()
+                outcome = await process_next()
             except Exception:
-                log y sleep(poll_interval)   # el loop nunca muere
-                continue
+                log; outcome = None        # el loop nunca muere; el lease devuelve la notificación a la cola
             if outcome is None:
-                await wait_for(event.wait(), poll_interval); event.clear()
+                await wait_for(event.wait(), poll_interval)
 ```
 
+- `start` recibe `process_next` en vez del servicio: el servicio necesita `worker.wake` en su constructor, así que primero se crea el worker, después el servicio, y recién ahí se arranca.
+- **El worker no tiene tests** (decisión del usuario): no entra en las carpetas que permite la skill. Se verifica de punta a punta en el paso 6.
 - El `lifespan` abre una conexión dedicada para el worker y arma el service con los adapters reales y `app.state.http`.
+- La composición (qué adapter va en cada port) vive en `config/dependencies.py`: `build_orders_service` y `build_notifications_service`, que usan tanto las dependencias por request como el `lifespan`.
 - Arranca el worker después de `reset_database` y lo detiene antes de cerrar el cliente http y la conexión.
 - `app.state.notifications_worker` queda disponible para que la dependencia del webhook pase `wake_worker=worker.wake`.
 
@@ -366,6 +369,8 @@ class NotificationsWorker:
 - Cuando se agregue CORS para el front (Etapa 5), hay que exponer `X-Total-Count` y `Link` en `Access-Control-Expose-Headers`, o el navegador no los deja leer.
 
 ## Settings nuevas (`.env.example`)
+
+`SELLER_ID` es obligatoria, sin default: un id equivocado haría ignorar todas las notificaciones sin que nada falle. Las demás tienen default y validación (`> 0`).
 
 ```
 SELLER_ID=468424240
@@ -486,11 +491,12 @@ Comando: `cd backend && pytest`.
    - `schema.sql`, `initial-data.sql` y `empty_connection`,
    - `SqliteOrdersAdapter` y `SqliteNotificationsAdapter`, con sus tests.
 4. ✅ **Servicios:** `NotificationsService` y `OrdersService` (`sync_order` y `list_orders`), con sus tests.
-5. **Worker y API:**
+5. ✅ **Worker y API:**
    - el worker, el `lifespan`, las settings y `.env.example`,
    - las dependencias y las rutas `webhooks` y `orders`.
 6. **Verificación manual y docs:**
    - `python mock_meli.py serve`, `uvicorn main:app --port 3000` y `python mock_meli.py fire --url http://localhost:3000/webhooks/meli --delay 0.2`.
+   - ✅ Verificado (con el mock en el puerto 8081, porque el 8080 estaba ocupado: `MELI_API_URL=http://localhost:8081`). Los 23 POST respondieron 200; 17 entraron a la cola (3 duplicadas y 3 de otros topics no) y todo dio lo esperado, incluida la 491 como `cancelled` y el clamp de `page=99`. Un `status` inválido da 422.
    - Resultado esperado de `GET /orders`:
      - `total = 15`,
      - por `status`: `paid` 13, `confirmed` 1 (484), `cancelled` 1 (491),
