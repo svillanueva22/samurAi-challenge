@@ -43,7 +43,7 @@ Los tests **solo** pueden existir en estos lugares:
 - Postgres local levantado con `supabase start` (incluye PostgREST). URLs por variables de entorno: `TEST_SUPABASE_URL` y `TEST_DATABASE_URL`.
 - La fixture de conexión aborta si la URL no apunta a `localhost` o `127.0.0.1`. Nunca se corre contra el proyecto real.
 - **Paridad de schema:** la base de test se construye con las mismas migraciones (`supabase/migrations/`) que producción. No existe un schema escrito a mano para tests: si una migración cambia estructura o constraints, la base de test cambia sola.
-- **Aislamiento:** PostgREST confirma cada request en su propia transacción, así que no hay rollback por test. Una fixture `autouse` hace `TRUNCATE ... RESTART IDENTITY CASCADE` de todas las tablas y vuelve a cargar `tests/adapters/supabase/fixtures/initial-data.sql` antes de cada test. Ningún test deja estado para el siguiente.
+- **Aislamiento:** PostgREST confirma cada request en su propia transacción, así que no hay rollback por test. Una fixture `autouse` hace `TRUNCATE ... RESTART IDENTITY CASCADE` de todas las tablas y vuelve a cargar `tests/adapters/supabase/fixtures/initial-test-data.sql` antes de cada test. Ningún test deja estado para el siguiente.
 
 ### Helpers (en `tests/adapters/supabase/conftest.py`)
 
@@ -74,14 +74,14 @@ def count_rows_where(db, table: str, condition: str, params: tuple = ()) -> int:
 - Para cada `find_by_...` con casos positivo y negativo, primero va el test `when_exists` y justo debajo el `when_not_exists`.
 - Si el método devuelve una colección o un dict completo, se declara el valor esperado completo en Arrange y se compara exacto (`assert result == EXPECTED`). Nunca solo `len()` más `in`: eso no detecta elementos de más o de menos.
 
-### Dataset fijo (`initial-data.sql`)
+### Dataset fijo (`initial-test-data.sql`)
 
-- **Todos** los tests (lectura y escritura) usan exclusivamente los datos de `tests/adapters/supabase/fixtures/initial-data.sql`. Cada fila, estado, token, timestamp y relación que el escenario necesita, incluidas las precondiciones de las escrituras, ya está ahí.
-- **Nunca** insertar ni actualizar en Arrange: nada de `INSERT`, helpers como `insert_user()` ni llamadas a la API de Supabase para preparar datos. Si falta un dato, se agrega a `initial-data.sql` y el test lo referencia por id.
+- **Todos** los tests (lectura y escritura) usan exclusivamente los datos de `tests/adapters/supabase/fixtures/initial-test-data.sql`. Cada fila, estado, token, timestamp y relación que el escenario necesita, incluidas las precondiciones de las escrituras, ya está ahí.
+- **Nunca** insertar ni actualizar en Arrange: nada de `INSERT`, helpers como `insert_user()` ni llamadas a la API de Supabase para preparar datos. Si falta un dato, se agrega a `initial-test-data.sql` y el test lo referencia por id.
 - La única escritura de un test es la llamada al método bajo test, en Act.
 - Los ids del dataset se declaran como constantes con nombre en el test (`EXISTING_USER_ID = 1`).
 - Si una fixture nueva para una escritura alteraría conteos o paginación de otros tests, se la deja invisible para esas consultas (por ejemplo, una fila con soft delete). Para setear una columna extra sin tocar el `INSERT` compartido, se agrega un `UPDATE ... WHERE id = ...` justo después de esa fila.
-- Si una migración agrega una columna `NOT NULL`, en el mismo cambio se actualiza `initial-data.sql` para que las filas existentes sigan siendo válidas.
+- Si una migración agrega una columna `NOT NULL`, en el mismo cambio se actualiza `initial-test-data.sql` para que las filas existentes sigan siendo válidas.
 
 ### Paginación
 
@@ -195,7 +195,7 @@ assert result.status == InvitationStatus.PENDING
 2. ¿Cada test tiene `# 1. Arrange`, `# 2. Act` y `# 3. Assert`, un solo Act y al menos un assert?
 3. ¿El nombre sigue `test_<metodo>_when_<condicion>_returns_<resultado>`?
 4. ¿Cada escritura de adapter verifica la base con `count_rows_where` y todas las columnas escritas?
-5. ¿Todos los datos salen de `initial-data.sql` o de fixtures JSON, sin escrituras en Arrange?
+5. ¿Todos los datos salen de `initial-test-data.sql` o de fixtures JSON, sin escrituras en Arrange?
 6. ¿Los métodos paginados tienen los 8 escenarios, con `PAGE_SIZE` y clamp?
 7. ¿Ningún `assert_called*`, `assert_awaited*`, `call_args` ni `wraps=`?
 8. ¿Se testean solo los métodos de service con lógica, con happy path y un unhappy path por regla?

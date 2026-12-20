@@ -56,7 +56,7 @@ backend/
     │   ├── sqlite/
     │   │   ├── conftest.py              # base temporal con el schema.sql real + helpers de asserts
     │   │   ├── fixtures/
-    │   │   │   └── initial-data.sql     # dataset fijo (vacío hasta la Etapa 1)
+    │   │   │   └── initial-test-data.sql     # dataset fijo (vacío hasta la Etapa 1)
     │   │   └── test_database.py
     │   └── meli/
     │       ├── conftest.py              # httpx.AsyncClient + respx
@@ -131,7 +131,7 @@ Siguen la skill `testing`, adaptada de Supabase/Postgres a SQLite:
 
 **`tests/adapters/sqlite/conftest.py`:**
 - La base de test es SQLite real, no un mock, en un **archivo temporal nuevo por test**.
-- Se crea con el mismo `schema.sql` de producción (paridad de esquema) y después se carga `fixtures/initial-data.sql`.
+- Se crea con el mismo `schema.sql` de producción (paridad de esquema) y después se carga `fixtures/initial-test-data.sql`.
 - Fixtures:
   - `db_path`: la ruta de la base.
   - `connection`: conexión async creada con el mismo `connect()` de producción, para el adapter bajo test.
@@ -163,7 +163,7 @@ Las tomamos acá para que la estructura las soporte. El detalle va en el plan de
 | Base de datos | SQLite, recreada en cada arranque. Lo que importa es que el estado persista mientras corre el proceso y que las escrituras concurrentes no se pisen (transacciones, `last_updated`). |
 | Webhook de Meli | Valida y guarda la notificación en una cola en SQLite y responde 200 enseguida. La búsqueda de la orden y el procesamiento los hace un worker. |
 | Worker | Tarea asyncio dentro de la app (en `src/workers/`), que se arranca y se detiene en el `lifespan`. |
-| Vendedores | **Multi-vendedor completo:** `seller_id` en todas las tablas, endpoints filtrados por vendedor, y stock y publicaciones por vendedor. |
+| Vendedores | **Un solo vendedor** (reemplaza la decisión original de multi-vendedor, que venía de un malentendido). No hay `seller_id` en las tablas ni filtros por vendedor en los endpoints; el id del vendedor está en settings (`SELLER_ID`) y solo se usa para ignorar notificaciones de otro `user_id`. Ver `docs/plans/orders_ingestion/plan.md`. |
 | Montos | `Decimal` en el dominio y `TEXT` en SQLite. |
 
 ### Hallazgos de los fixtures (para la Etapa 1)
@@ -190,5 +190,5 @@ Las tomamos acá para que la estructura las soporte. El detalle va en el plan de
    - `GET /health`,
    - paquete `workers/`,
    - el `lifespan` completo.
-3. ✅ Tests: los conftest de `sqlite` y `meli`, `initial-data.sql` vacío y `test_database.py`. `pytest` en verde.
+3. ✅ Tests: los conftest de `sqlite` y `meli`, `initial-test-data.sql` vacío y `test_database.py`. `pytest` en verde.
 4. ✅ Verificación manual: `uvicorn main:app --port 3000` y `curl http://localhost:3000/health` responde `{"status": "ok"}`.

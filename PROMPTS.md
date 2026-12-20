@@ -2,8 +2,9 @@
 
 ## Metodología de Trabajo
 
-- Usé modelos de Claude desde T3 Code, para el armado de los planes de implementación, armado de estructura, y tests. 
-- La implementación hice las partes de dominio y lógica de negocio parte a mano y parte con agentes, y la implementación de rutas, adapters y tests con agentes.
+- Usé modelos de Claude desde T3 Code, para el armado de los planes de implementación, armado de estructura, implementación y tests. 
+- En la Etapa 1, estuve más encima del agente implementador, revisando todos los archivos que proponía para commitear. Así pude detectar algunos errores y patrones incorrectos. A partir de esos comentarios y aclaraciones que le fui haciendo al agente, armé el AGENTS.md
+- A partir de la Etapa 2, me concentré más en los planes y dejé la implementación para que la delegue un agente orquestador a otros agentes workers. Cuando termina un worker, tanto el orquestador como yo revisamos el código y el orquestador corré los tests.
 - Documenté los planes de cada feature en el directorio `/docs/plans/{feature}`. Me sirve para yo saber lo que está hecho y como referencia para los agentes. El único cuidado que hay que tener con esto es que te puede quedar un plan desactualizado o deprecado y puede ser engañoso para los agentes.
 
 ## Prompt Inicial (estructura de proyecto)
@@ -50,4 +51,24 @@ Lee la etapa 1, consultame cualquier duda o conflicto que te surga y armá un pl
 ### Resumen de la respuesta: 
 - En el plan inicial decidí hacer la BD para soportar muchos clients. El agente me preguntó como tratar eso en la ruta de nuestro GET /orders, y terminé decidiendo tomar el proyecto como una integración para un único usuario. Esto además porque todas las notifiaciones tienen el mismo user_id. 
 - Se decidió por GET /orders es paginado. 
-- A
+- Algunas preguntas más del agente y aclaraciones mias y armado de la primera versión del plan
+
+## Etapa 2
+
+### Mi prompt:
+
+```
+Vamos a hacer la etapa 2 de [ENUNCIADO.md](ENUNCIADO.md) . Para construir la relación SKU -> publicaciones/variaciones vamos a construir tres tablas. Las tablas publications, variations y otra items. variations tendrá una foreign key a items por SKU y publications una foreign_key a variations. De esta manera, una publicación puede tener asignadas variaciones de un SKU. El caso particular de un producto sin variaciones se toma como un SKU con una sola variación apuntandole y si una publicación tiene solo una variante lo mismo.
+Debemos agregar las validaciones de stock al servicio de órdenes:
+
+- Si una orden se pasa a paid y el stock quedaría negativo -> se pone la orden en status INVALID y se lanza el error correspondiente (409 tal vez?). Además, vamos a persistir esto en otra tabla 'alerts', que luego permitirá acceder a una lista de las órdenes que no se pudieron cumplir por falta de stock y requieren atención. La tabla debe tener un campo 'info' donde se tenga información del problema.
+- Si el stock llega a 0, se llama al publication_service y se desactivan las publicaciones que tengan variantes de ese SKU
+- Para el chequeo de devolver stock, vamos a necesitar una tabla order_status_history donde persistamos a que status pasó la orden con un timestamp. Luego si una order se está pasando a cancelled y en status_history está 'paid' devolvemos el stock a ese SKU.
+- Las órdenes con logistic_type = fulfillment no tocan stock.
+
+Entiendo que el caso de que una orden tenga dos ítems distintos con el mismo SKU está cubierto por el mapeo publicacion 1<->N variante N<->1 sku. Una publicación puede tener N variantes y esas N variantes ser las N variantes de un mismo sku.
+
+No me queda claro que significa que un item no tenga SKU. ¿No tiene ningún producto asignado? ¿O en realidad si tiene un producto asignado pero de una manera distinta a SKU? En el último caso, podemos hacer la foreign key por indexes nuestros en la BD no?
+
+Revisá el enunciado en profundidad. Cualquier conflicto, corrección o sugerencia sobre lo que te estoy diciendo me lo aclaras antes de armar el plan
+```

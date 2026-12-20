@@ -10,11 +10,16 @@ from src.domain.models.notifications import (
     QueuedNotification,
     ReceiveResult,
 )
-from src.domain.models.orders import UpsertResult
+from src.domain.models.orders import OrderStockStatus, SyncResult, UpsertResult
 from src.domain.ports.notifications_port import NotificationsPort
 from src.services.notifications_service import NotificationsService
 from src.services.orders_service import OrdersService
-from src.shared.exceptions import ExternalAPIError, InvalidExternalResponseError, NotFoundError
+from src.shared.exceptions import (
+    ConflictError,
+    ExternalAPIError,
+    InvalidExternalResponseError,
+    NotFoundError,
+)
 
 SELLER_ID = 468424240
 OTHER_SELLER_ID = 111111111
@@ -157,14 +162,15 @@ async def test_process_next_when_queue_is_empty_returns_none(service, notificati
     assert result is None
 
 
-async def test_process_next_when_order_is_new_returns_done_with_created(
+async def test_process_next_when_order_is_new_returns_done_with_its_sync_result(
     service, notifications_port, orders_service
 ):
     # 1. Arrange
     notifications_port.claim_next.return_value = make_queued()
-    orders_service.sync_order.return_value = UpsertResult.CREATED
+    SYNC = SyncResult(upsert=UpsertResult.CREATED, stock_status=OrderStockStatus.DEDUCTED)
+    orders_service.sync_order.return_value = SYNC
     EXPECTED = ProcessOutcome(
-        notification_id=NOTIFICATION_ID, status=NotificationStatus.DONE, upsert=UpsertResult.CREATED
+        notification_id=NOTIFICATION_ID, status=NotificationStatus.DONE, sync=SYNC
     )
 
     # 2. Act
@@ -179,9 +185,10 @@ async def test_process_next_when_order_is_stale_returns_done_with_skipped(
 ):
     # 1. Arrange
     notifications_port.claim_next.return_value = make_queued()
-    orders_service.sync_order.return_value = UpsertResult.SKIPPED
+    SYNC = SyncResult(upsert=UpsertResult.SKIPPED, stock_status=None)
+    orders_service.sync_order.return_value = SYNC
     EXPECTED = ProcessOutcome(
-        notification_id=NOTIFICATION_ID, status=NotificationStatus.DONE, upsert=UpsertResult.SKIPPED
+        notification_id=NOTIFICATION_ID, status=NotificationStatus.DONE, sync=SYNC
     )
 
     # 2. Act
@@ -260,6 +267,25 @@ async def test_process_next_when_marketplace_fails_on_third_attempt_returns_pend
         status=NotificationStatus.PENDING,
         next_attempt_at=NOW + RETRY_BASE * 4,
         error="ExternalAPIError: [TIMEOUT]",
+    )
+
+    # 2. Act
+    result = await service.process_next()
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_process_next_when_stock_keeps_changing_concurrently_returns_failed(
+    service, notifications_port, orders_service
+):
+    # 1. Arrange
+    notifications_port.claim_next.return_value = make_queued(attempts=1)
+    orders_service.sync_order.side_effect = ConflictError("[STOCK_CHANGED]")
+    EXPECTED = ProcessOutcome(
+        notification_id=NOTIFICATION_ID,
+        status=NotificationStatus.FAILED,
+        error="ConflictError: [STOCK_CHANGED]",
     )
 
     # 2. Act

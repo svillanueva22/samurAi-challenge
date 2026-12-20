@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from src.shared.exceptions import (
     AppError,
+    ConflictError,
     ExternalAPIError,
     InvalidExternalResponseError,
     NotFoundError,
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 _STATUS_BY_ERROR: dict[type[AppError], int] = {
     NotFoundError: 404,
+    ConflictError: 409,
     ExternalAPIError: 502,
     InvalidExternalResponseError: 502,
 }

@@ -19,3 +19,10 @@ class InvalidExternalResponseError(AppError):
     Un 4xx distinto de 404 y 429, o un payload que no respeta el formato esperado.
     Es un error permanente: reintentar no lo arregla.
     """
+
+
+class ConflictError(AppError):
+    """Una escritura concurrente cambió los datos que se habían leído.
+
+    Quien lo reciba puede volver a leer, revalidar y reintentar.
+    """

@@ -412,7 +412,7 @@ Tests de `get_order`:
 
 ### `tests/adapters/sqlite/` ✅
 
-Se carga `initial-data.sql` con:
+Se carga `initial-test-data.sql` con:
 - 8 órdenes (101 a 108) con combinaciones de `status` y `logistic_type`, para cubrir los 8 escenarios de paginación con `PAGE_SIZE = 2`. Incluye una con dos ítems del mismo SKU, una sin SKU, una sin `date_closed`, una con montos con centavos y una sin envío (`logistic_type` NULL),
 - sus ítems,
 - notificaciones en cada estado: `pending` lista, `pending` con `next_attempt_at` futuro, `processing` con lease vencido, `processing` con lease vigente, `done`.
@@ -488,21 +488,23 @@ Comando: `cd backend && pytest`.
    - los modelos y los ports (por entidad de dominio, agnósticos al proveedor).
 2. ✅ **Adapter de Meli:** `schemas.py`, `http.py`, `orders_adapter.py` e `items_adapter.py`, con sus fixtures JSON y tests.
 3. ✅ **Adapters de SQLite:**
-   - `schema.sql`, `initial-data.sql` y `empty_connection`,
+   - `schema.sql`, `initial-test-data.sql` y `empty_connection`,
    - `SqliteOrdersAdapter` y `SqliteNotificationsAdapter`, con sus tests.
 4. ✅ **Servicios:** `NotificationsService` y `OrdersService` (`sync_order` y `list_orders`), con sus tests.
 5. ✅ **Worker y API:**
    - el worker, el `lifespan`, las settings y `.env.example`,
    - las dependencias y las rutas `webhooks` y `orders`.
-6. **Verificación manual y docs:**
-   - `python mock_meli.py serve`, `uvicorn main:app --port 3000` y `python mock_meli.py fire --url http://localhost:3000/webhooks/meli --delay 0.2`.
-   - ✅ Verificado (con el mock en el puerto 8081, porque el 8080 estaba ocupado: `MELI_API_URL=http://localhost:8081`). Los 23 POST respondieron 200; 17 entraron a la cola (3 duplicadas y 3 de otros topics no) y todo dio lo esperado, incluida la 491 como `cancelled` y el clamp de `page=99`. Un `status` inválido da 422.
+6. ✅ **Verificación manual y docs:**
+   - `python mock_meli.py serve`, `uvicorn main:app --port 3000` y `python mock_meli.py fire --url http://127.0.0.1:3000/webhooks/meli --delay 0.2`, siempre con el Python de `backend/.venv` y con `backend/.env` creado desde `.env.example`.
+   - Usar `127.0.0.1` y no `localhost` en `fire`: en Windows, el cliente prueba primero IPv6 (`::1`) y uvicorn solo escucha en IPv4, así que cada notificación pierde unos 2 s (medido: 52,4 s con `localhost` contra 5,7 s con `127.0.0.1` para las 23).
+   - ✅ Verificado, primero con el mock en el puerto 8081 y después en el 8080, y también por el usuario. Los 23 POST respondieron 200; 17 entraron a la cola (3 duplicadas y 3 de otros topics no) y todo dio lo esperado, incluida la 491 como `cancelled` y el clamp de `page=99`. Un `status` inválido da 422.
    - Resultado esperado de `GET /orders`:
      - `total = 15`,
      - por `status`: `paid` 13, `confirmed` 1 (484), `cancelled` 1 (491),
      - por `logistic_type`: `self_service` 8, `cross_docking` 4, `drop_off` 2, `fulfillment` 1,
      - la 599999 queda `discarded` en `notifications`.
-   - Se actualiza la fila "Vendedores" del plan inicial y se marcan los pasos con ✅.
+   - ✅ Fila "Vendedores" del plan inicial actualizada.
+   - ✅ README con lo de la Etapa 1: cómo correrlo (venv, `.env`, `127.0.0.1` en `fire`, `curl.exe` en PowerShell), API, arquitectura, decisiones, lo flojo y lo pendiente. Cada etapa lo extiende.
 
 ## Para después (no entra en esta etapa)
 

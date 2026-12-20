@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from pydantic import AwareDatetime, BaseModel
 
-from src.domain.models.items import Item, ItemVariation
 from src.domain.models.orders import Order, OrderItem
+from src.domain.models.publications import Publication, Variation, VariationStatus
 
 
 class MeliOrderItemDetail(BaseModel):
@@ -72,30 +72,40 @@ class MeliOrder(BaseModel):
 class MeliItemVariation(BaseModel):
     id: int
     seller_custom_field: str | None = None  # variation SKU
-    available_quantity: int
 
 
 class MeliItem(BaseModel):
     id: str
     title: str
     status: str
-    seller_custom_field: str | None = None  # item SKU
-    available_quantity: int
+    seller_custom_field: str | None = None  # item SKU; ignored when the item has variations
     variations: list[MeliItemVariation] = []
 
-    def to_domain(self) -> Item:
-        return Item(
+    def to_domain(self) -> Publication:
+        if self.variations:
+            variations = [
+                Variation(
+                    marketplace_variation_id=variation.id,
+                    sku=variation.seller_custom_field,
+                    status=VariationStatus.ACTIVE,
+                    paused_reason=None,
+                )
+                for variation in self.variations
+            ]
+        else:
+            # An item without variations gets one synthetic variation carrying the item SKU.
+            variations = [
+                Variation(
+                    marketplace_variation_id=None,
+                    sku=self.seller_custom_field,
+                    status=VariationStatus.ACTIVE,
+                    paused_reason=None,
+                )
+            ]
+        return Publication(
             id=self.id,
             title=self.title,
             status=self.status,
-            sku=self.seller_custom_field,
-            available_quantity=self.available_quantity,
-            variations=[
-                ItemVariation(
-                    id=variation.id,
-                    sku=variation.seller_custom_field,
-                    available_quantity=variation.available_quantity,
-                )
-                for variation in self.variations
-            ],
+            paused_reason=None,
+            variations=variations,
         )

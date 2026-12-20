@@ -2,7 +2,7 @@ from enum import StrEnum
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from src.domain.models.orders import UpsertResult
+from src.domain.models.orders import SyncResult
 
 
 class MarketplaceNotification(BaseModel):
@@ -63,6 +63,6 @@ class ProcessOutcome(BaseModel):
 
     notification_id: str
     status: NotificationStatus  # the status the notification ended up in
-    upsert: UpsertResult | None = None
+    sync: SyncResult | None = None  # only when the order was synced (DONE)
     next_attempt_at: AwareDatetime | None = None
     error: str | None = None

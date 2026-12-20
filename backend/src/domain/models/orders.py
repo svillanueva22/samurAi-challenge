@@ -28,6 +28,18 @@ class LogisticType(StrEnum):
     XD_DROP_OFF = "xd_drop_off"
 
 
+class OrderStockStatus(StrEnum):
+    """Efecto de una orden sobre nuestro stock. Es nuestro: el marketplace no lo informa."""
+
+    NONE = "none"  # no effect: not paid, or cancelled without having deducted
+    DEDUCTED = "deducted"
+    RETURNED = "returned"
+    INSUFFICIENT = "insufficient"
+    FULFILLMENT = "fulfillment"
+    UNTRACKED = "untracked"
+    COUNTED_IN_SNAPSHOT = "counted_in_snapshot"
+
+
 class OrderItem(BaseModel):
     """Una línea de la orden: qué publicación (y variación) se vendió y cuántas unidades."""
 
@@ -54,6 +66,7 @@ class Order(BaseModel):
     shipping_id: int | None
     logistic_type: LogisticType | None  # None if the order has no shipment
     items: list[OrderItem]
+    stock_status: OrderStockStatus = OrderStockStatus.NONE  # ours; the marketplace does not provide it
 
 
 class OrderFilters(BaseModel):
@@ -67,3 +80,12 @@ class UpsertResult(StrEnum):
     CREATED = "created"
     UPDATED = "updated"
     SKIPPED = "skipped"  # the incoming last_updated is equal to or older than the stored one
+
+
+class SyncResult(BaseModel):
+    """Resultado de sincronizar una orden."""
+
+    model_config = ConfigDict(frozen=True)
+
+    upsert: UpsertResult
+    stock_status: OrderStockStatus | None  # None if the upsert was SKIPPED (not evaluated)

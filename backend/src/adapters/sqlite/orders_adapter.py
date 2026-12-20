@@ -9,13 +9,20 @@ from src.adapters.sqlite.database import (
     to_db_datetime,
     transaction,
 )
-from src.domain.models.orders import Order, OrderFilters, OrderItem, UpsertResult
+from src.domain.models.orders import (
+    Order,
+    OrderFilters,
+    OrderItem,
+    OrderStockStatus,
+    UpsertResult,
+)
 from src.domain.ports.orders_port import OrdersPort
+from src.shared.exceptions import NotFoundError
 from src.shared.pagination import Page, last_page
 
 _ORDER_COLUMNS = (
     "id, status, date_created, date_closed, last_updated,"
-    " total_amount, currency_id, shipping_id, logistic_type"
+    " total_amount, currency_id, shipping_id, logistic_type, stock_status"
 )
 
 
@@ -120,6 +127,15 @@ class SqliteOrdersAdapter(OrdersPort):
             page_size=page_size,
         )
 
+    async def set_stock_status(self, order_id: int, stock_status: OrderStockStatus) -> None:
+        async with transaction(self._db):
+            cursor = await self._db.execute(
+                "UPDATE orders SET stock_status = ? WHERE id = ?",
+                (stock_status.value, order_id),
+            )
+            if cursor.rowcount == 0:
+                raise NotFoundError(f"No existe la orden {order_id}")
+
     async def _find_items(self, order_ids: list[int]) -> dict[int, list[OrderItem]]:
         if not order_ids:
             return {}
@@ -157,4 +173,5 @@ def _to_order(row: aiosqlite.Row, items: list[OrderItem]) -> Order:
         shipping_id=row["shipping_id"],
         logistic_type=row["logistic_type"],
         items=items,
+        stock_status=row["stock_status"],
     )

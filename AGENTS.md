@@ -44,7 +44,7 @@ backend/src/
 ### Naming de ports
 
 - Los ports van por **entidad de dominio**, nunca por proveedor. El archivo es `<entidad>_port.py` y la clase `<Entidad>Port`.
-- Si hay dos ports de la misma entidad, el rol los distingue: `OrdersPort` es nuestra base y `MarketplaceOrdersPort` es el marketplace remoto. "Marketplace" nombra el rol, no a Meli. Los otros ports actuales son `MarketplaceItemsPort` y `NotificationsPort`.
+- Si hay dos ports de la misma entidad, el rol los distingue: `OrdersPort` es nuestra base y `MarketplaceOrdersPort` es el marketplace remoto. "Marketplace" nombra el rol, no a Meli. Los otros ports actuales son `MarketplacePublicationsPort`, `NotificationsPort`, `StockPort`, `WarehouseStockPort`, `PublicationsPort` y `AlertsPort`.
 - El proveedor solo aparece en los adapters: `MeliOrdersAdapter`, `SqliteOrdersAdapter`, `SqliteNotificationsAdapter`.
 - La abstracción alcanza **solo al naming y a los modelos de dominio**:
   - "Meli" no aparece en ports ni en modelos (por ejemplo, `MarketplaceNotification`).
@@ -84,7 +84,7 @@ backend/src/
 La skill se escribió para otro proyecto (Postgres/Supabase). Acá, su parte de base de datos se aplica así:
 
 - La base de test es un SQLite real, en un archivo temporal nuevo por test, creado con el `schema.sql` de producción.
-- El dataset fijo está en `tests/adapters/sqlite/fixtures/initial-data.sql`.
+- El dataset fijo está en `tests/adapters/sqlite/fixtures/initial-test-data.sql`.
 - `count_rows_where` está en `tests/adapters/sqlite/conftest.py`.
 
 Se corren con un solo comando: `cd backend && pytest`.

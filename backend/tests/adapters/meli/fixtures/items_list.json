@@ -1,0 +1,157 @@
+[
+  {
+    "id": "MLA1100000001",
+    "site_id": "MLA",
+    "title": "Remera lisa algodón",
+    "seller_id": 468424240,
+    "category_id": "MLA109042",
+    "price": 18500,
+    "base_price": 18500,
+    "currency_id": "ARS",
+    "available_quantity": 16,
+    "sold_quantity": 35,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_special",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000001-remera-lisa-algodón-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": null,
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      }
+    ],
+    "variations": [
+      {
+        "id": 111001,
+        "price": 18500,
+        "available_quantity": 10,
+        "sold_quantity": 40,
+        "seller_custom_field": "REM-NEG-M",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "M"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "REM-NEG-M"
+          }
+        ],
+        "picture_ids": [
+          "216739-111001"
+        ]
+      },
+      {
+        "id": 111002,
+        "price": 18500,
+        "available_quantity": 6,
+        "sold_quantity": 1,
+        "seller_custom_field": "REM-NEG-L",
+        "attribute_combinations": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "L"
+          }
+        ],
+        "attributes": [
+          {
+            "id": "SELLER_SKU",
+            "name": "SKU",
+            "value_id": null,
+            "value_name": "REM-NEG-L"
+          }
+        ],
+        "picture_ids": [
+          "877572-111002"
+        ]
+      }
+    ],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  },
+  {
+    "id": "MLA1100000004",
+    "site_id": "MLA",
+    "title": "Gorra trucker negra",
+    "seller_id": 468424240,
+    "category_id": "MLA1077",
+    "price": 9800,
+    "base_price": 9800,
+    "currency_id": "ARS",
+    "available_quantity": 25,
+    "sold_quantity": 114,
+    "buying_mode": "buy_it_now",
+    "listing_type_id": "gold_special",
+    "condition": "new",
+    "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000004-gorra-trucker-negra-_JM",
+    "status": "active",
+    "sub_status": [],
+    "shipping": {
+      "mode": "me2",
+      "free_shipping": false,
+      "logistic_type": "cross_docking",
+      "local_pick_up": false
+    },
+    "seller_custom_field": "GOR-001",
+    "attributes": [
+      {
+        "id": "BRAND",
+        "name": "Marca",
+        "value_id": null,
+        "value_name": "Genérica"
+      },
+      {
+        "id": "ITEM_CONDITION",
+        "name": "Condición del ítem",
+        "value_id": null,
+        "value_name": "Nuevo"
+      },
+      {
+        "id": "SELLER_SKU",
+        "name": "SKU",
+        "value_id": null,
+        "value_name": "GOR-001"
+      }
+    ],
+    "variations": [],
+    "date_created": "2026-03-14T18:02:11.000Z",
+    "last_updated": "2026-10-19T21:40:03.000Z"
+  }
+]

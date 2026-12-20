@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
 
-from src.domain.models.items import Item
+from src.domain.models.publications import Publication
 
 
-class MarketplaceItemsPort(ABC):
+class MarketplacePublicationsPort(ABC):
     """Publicaciones del vendedor en el marketplace.
 
     Errores:
@@ -13,4 +13,8 @@ class MarketplaceItemsPort(ABC):
     """
 
     @abstractmethod
-    async def get_item(self, item_id: str) -> Item: ...
+    async def get_publication(self, publication_id: str) -> Publication: ...
+
+    @abstractmethod
+    async def list_publications(self) -> list[Publication]:
+        """El catálogo completo del vendedor."""

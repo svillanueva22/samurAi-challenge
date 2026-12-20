@@ -2,7 +2,7 @@
 
 Cada test usa una base SQLite real (no un mock) en un archivo temporal nuevo:
 - se crea con el mismo schema.sql de producción (paridad de esquema),
-- se carga con el dataset fijo de fixtures/initial-data.sql,
+- se carga con el dataset fijo de fixtures/initial-test-data.sql,
 - `connection` es la conexión async que recibe el adapter bajo test,
 - `db` es una conexión sqlite3 aparte, solo para los asserts.
 
@@ -22,7 +22,7 @@ import pytest
 
 from src.adapters.sqlite.database import SCHEMA_PATH, connect
 
-INITIAL_DATA_PATH = Path(__file__).parent / "fixtures" / "initial-data.sql"
+INITIAL_TEST_DATA_PATH = Path(__file__).parent / "fixtures" / "initial-test-data.sql"
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def db_path(tmp_path: Path) -> Path:
     path = tmp_path / "test.db"
     with sqlite3.connect(path) as conn:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
-        conn.executescript(INITIAL_DATA_PATH.read_text(encoding="utf-8"))
+        conn.executescript(INITIAL_TEST_DATA_PATH.read_text(encoding="utf-8"))
     conn.close()
     return path
 
