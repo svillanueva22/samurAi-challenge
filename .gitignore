@@ -5,10 +5,10 @@ __pycache__/
 *.egg-info/
 .env
 
-# Base SQLite local (se recrea en cada arranque)
+# Local SQLite database (recreated on every startup)
 *.db
 *.db-wal
 *.db-shm
 
-# Estado interno del mock de Meli
+# Meli mock internal state
 meli-challenge-fixtures/.cursor

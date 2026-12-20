@@ -1,0 +1,98 @@
+{
+  "id": 2000006523481,
+  "status_detail": null,
+  "date_created": "2026-10-20T08:11:00.000-04:00",
+  "date_closed": "2026-10-20T08:15:00.000-04:00",
+  "last_updated": "2026-10-20T08:15:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 37000,
+  "paid_amount": 37000,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000001",
+        "title": "Remera lisa algodón",
+        "category_id": "MLA109042",
+        "variation_id": 111001,
+        "seller_custom_field": "REM-NEG-M",
+        "seller_sku": "REM-NEG-M",
+        "variation_attributes": [
+          {
+            "id": "COLOR",
+            "name": "Color",
+            "value_id": null,
+            "value_name": "Negro"
+          },
+          {
+            "id": "SIZE",
+            "name": "Talle",
+            "value_id": null,
+            "value_name": "M"
+          }
+        ],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 2,
+      "unit_price": 18500,
+      "full_unit_price": 18500,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 2405.0,
+      "listing_type_id": "gold_special"
+    }
+  ],
+  "payments": [
+    {
+      "id": 72585650756,
+      "order_id": 2000006523481,
+      "payer_id": 2014567821,
+      "payment_method_id": "master",
+      "payment_type": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "transaction_amount": 37000,
+      "total_paid_amount": 37000,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T08:11:00.000-04:00",
+      "date_approved": "2026-10-20T08:15:00.000-04:00",
+      "date_last_modified": "2026-10-20T08:15:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44001
+  },
+  "buyer": {
+    "id": 2014567821,
+    "nickname": "LUCIA.MARTINEZ.2020"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44001,
+    "status": "ready_to_ship",
+    "logistic_type": "self_service",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Capital Federal"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

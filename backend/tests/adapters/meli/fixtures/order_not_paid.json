@@ -1,0 +1,86 @@
+{
+  "id": 2000006523484,
+  "status": "confirmed",
+  "status_detail": null,
+  "date_created": "2026-10-20T09:30:00.000-04:00",
+  "date_closed": null,
+  "last_updated": "2026-10-20T09:30:00.000-04:00",
+  "expiration_date": "2026-11-17T22:00:00.000-04:00",
+  "currency_id": "ARS",
+  "total_amount": 29400,
+  "paid_amount": 0,
+  "order_items": [
+    {
+      "item": {
+        "id": "MLA1100000004",
+        "title": "Gorra trucker negra",
+        "category_id": "MLA1077",
+        "variation_id": null,
+        "seller_custom_field": "GOR-001",
+        "seller_sku": "GOR-001",
+        "variation_attributes": [],
+        "condition": "new",
+        "warranty": "Garantía del vendedor: 30 días"
+      },
+      "quantity": 3,
+      "unit_price": 9800,
+      "full_unit_price": 9800,
+      "currency_id": "ARS",
+      "manufacturing_days": null,
+      "sale_fee": 1274.0,
+      "listing_type_id": "gold_special"
+    }
+  ],
+  "payments": [
+    {
+      "id": 75756332150,
+      "order_id": 2000006523484,
+      "payer_id": 1755432109,
+      "payment_method_id": "account_money",
+      "payment_type": "credit_card",
+      "status": "pending",
+      "status_detail": "pending",
+      "transaction_amount": 29400,
+      "total_paid_amount": 0,
+      "currency_id": "ARS",
+      "installments": 1,
+      "date_created": "2026-10-20T09:30:00.000-04:00",
+      "date_approved": null,
+      "date_last_modified": "2026-10-20T09:30:00.000-04:00"
+    }
+  ],
+  "shipping": {
+    "id": 44004
+  },
+  "buyer": {
+    "id": 1755432109,
+    "nickname": "MATIASBENITEZ"
+  },
+  "seller": {
+    "id": 468424240
+  },
+  "tags": [
+    "not_paid",
+    "not_delivered"
+  ],
+  "pack_id": null,
+  "context": {
+    "channel": "marketplace",
+    "site": "MLA",
+    "flows": []
+  },
+  "shipping_details": {
+    "id": 44004,
+    "status": "pending",
+    "logistic_type": "self_service",
+    "mode": "me2",
+    "receiver_address": {
+      "city": {
+        "name": "Capital Federal"
+      },
+      "state": {
+        "name": "Buenos Aires"
+      }
+    }
+  }
+}

@@ -9,12 +9,13 @@ Cómo se testea la API de 5411 (Python 3.12, FastAPI, Pydantic v2, ports & adapt
 
 ## 1. Dónde viven los tests
 
-Los tests **solo** pueden existir en dos lugares:
+Los tests **solo** pueden existir en estos lugares:
 
 - `tests/adapters/` — tests de adapters:
   - `tests/adapters/supabase/` contra un Postgres local con dataset fijo.
   - `tests/adapters/<proveedor>/` (Mintsoft, UPS, …) con `respx`.
 - `tests/services/` — tests de services con `AsyncMock` sobre los ports.
+- `tests/shared/` — **excepción acotada:** solo funciones puras de `src/shared/` con lógica propia (por ejemplo, armar el header `Link` de paginación). Sin mocks ni I/O: input → output.
 
 **Nunca** crear tests de rutas (`src/api/`), de modelos (`src/domain/models/`) ni de `config/`. Si existen, se eliminan. Las rutas solo validan input y delegan: su lógica vive en el service, que es donde se testea.
 
@@ -190,7 +191,7 @@ assert result.status == InvitationStatus.PENDING
 
 ## Checklist antes de entregar
 
-1. ¿Los tests están solo en `tests/adapters/` y `tests/services/`?
+1. ¿Los tests están solo en `tests/adapters/`, `tests/services/` o, si son funciones puras de `src/shared/`, en `tests/shared/`?
 2. ¿Cada test tiene `# 1. Arrange`, `# 2. Act` y `# 3. Assert`, un solo Act y al menos un assert?
 3. ¿El nombre sigue `test_<metodo>_when_<condicion>_returns_<resultado>`?
 4. ¿Cada escritura de adapter verifica la base con `count_rows_where` y todas las columnas escritas?

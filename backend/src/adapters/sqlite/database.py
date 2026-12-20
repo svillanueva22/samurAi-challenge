@@ -11,7 +11,7 @@ _DATETIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
 
 
 async def connect(path: str | Path) -> aiosqlite.Connection:
-    # isolation_level=None: autocommit; las transacciones se abren a mano con transaction().
+    # isolation_level=None: autocommit; transactions are opened explicitly with transaction().
     db = await aiosqlite.connect(path, isolation_level=None)
     db.row_factory = aiosqlite.Row
     await db.execute("PRAGMA foreign_keys = ON")
@@ -21,9 +21,23 @@ async def connect(path: str | Path) -> aiosqlite.Connection:
 
 @asynccontextmanager
 async def transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
-    # IMMEDIATE toma el lock de escritura al empezar: dos requests no pueden
-    # leer el mismo estado y escribir los dos encima.
+    # IMMEDIATE takes the write lock up front: two requests can't both read
+    # the same state and then both write over it.
     await db.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        await db.execute("ROLLBACK")
+        raise
+    else:
+        await db.execute("COMMIT")
+
+
+@asynccontextmanager
+async def read_transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
+    # BEGIN (DEFERRED) doesn't take the write lock. In WAL mode, every read in the
+    # block sees the same snapshot: e.g. a COUNT and the page SELECT.
+    await db.execute("BEGIN")
     try:
         yield
     except BaseException:

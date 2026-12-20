@@ -6,6 +6,9 @@ Cada test usa una base SQLite real (no un mock) en un archivo temporal nuevo:
 - `connection` es la conexión async que recibe el adapter bajo test,
 - `db` es una conexión sqlite3 aparte, solo para los asserts.
 
+`empty_connection` es una base con el schema y sin datos, para los escenarios
+que necesitan una tabla vacía (por ejemplo, "sin resultados y sin filtros").
+
 Es un archivo y no ":memory:" porque el Assert lee con otra conexión, y una
 base en memoria solo es visible desde la conexión que la creó.
 """
@@ -35,6 +38,17 @@ def db_path(tmp_path: Path) -> Path:
 @pytest.fixture
 async def connection(db_path: Path) -> AsyncIterator[aiosqlite.Connection]:
     conn = await connect(db_path)
+    yield conn
+    await conn.close()
+
+
+@pytest.fixture
+async def empty_connection(tmp_path: Path) -> AsyncIterator[aiosqlite.Connection]:
+    path = tmp_path / "empty.db"
+    with sqlite3.connect(path) as conn:
+        conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    conn.close()
+    conn = await connect(path)
     yield conn
     await conn.close()
 
