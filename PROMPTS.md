@@ -372,3 +372,7 @@ Leé el back y design/, y mostrame en pocas líneas: el contrato real, los endpo
 ```
 El thread [Etapa 5: frontend del panel de vendedor] arrancó como orquestador, con tu prompt. Lo reinicié con contexto limpio, así no arrastra mis instrucciones anteriores
 ```
+
+## Qué parte del código entiendo menos
+
+_Pendiente de completar._
