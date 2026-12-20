@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ApiError } from '../../api/client'
 import { useDispatchQueue, useMarkDispatched, useRemoveFromDispatch } from '../../api/dispatch'
@@ -31,19 +31,20 @@ export function ColaPage() {
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
   const [busyIds, setBusyIds] = useState<number[]>([])
   const [message, setMessage] = useState<string | null>(null)
-  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
+  // A ref, not state: it only tells the effect below where to move the focus after a render.
+  const focusTarget = useRef<FocusTarget | null>(null)
 
   useEffect(() => {
-    if (focusTarget === null) return
+    if (focusTarget.current === null) return
     const element = document.getElementById(
-      focusTarget === 'empty' ? EMPTY_ACTION_ID : `dispatch-${focusTarget}`,
+      focusTarget.current === 'empty' ? EMPTY_ACTION_ID : `dispatch-${focusTarget.current}`,
     )
     if (element) {
       element.focus()
-      setFocusTarget(null)
+      focusTarget.current = null
     }
-    // Runs again when the queue re-renders, in case the empty state was not there yet.
-  }, [focusTarget, queue.data])
+    // Runs again on every re-render the action causes, in case the target was not there yet.
+  }, [queue.data, message, busyIds])
 
   async function leaveQueue(
     order: QueuedOrder,
@@ -66,9 +67,9 @@ export function ColaPage() {
     // The hook refreshed the cache before resolving, so this is already the new queue.
     const items = queryClient.getQueryData<Page<QueuedOrder>>(queryKeys.dispatch)?.items ?? []
     const next = items[Math.min(index, items.length - 1)]
+    focusTarget.current = next ? next.id : 'empty'
     setMessage(result)
     setBusyIds((ids) => ids.filter((id) => id !== order.id))
-    setFocusTarget(next ? next.id : 'empty')
   }
 
   function dispatchOrder(order: QueuedOrder) {
