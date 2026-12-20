@@ -2,6 +2,7 @@ import type { QueuedOrder } from '../../api/types'
 import { formatDateTime, logisticLabel } from '../../lib/format'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
+import { dispatchButtonId } from './focusIds'
 
 interface QueueRowProps {
   order: QueuedOrder
@@ -52,7 +53,7 @@ export function QueueRow({
           ) : (
             <>
               <Button
-                id={`dispatch-${order.id}`}
+                id={dispatchButtonId(order.id)}
                 variant="line"
                 size="sm"
                 disabled={busy}

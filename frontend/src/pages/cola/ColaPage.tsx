@@ -11,16 +11,18 @@ import { EmptyState } from '../../ui/EmptyState'
 import { ErrorState } from '../../ui/ErrorState'
 import { LoadingState } from '../../ui/LoadingState'
 import { PageHeader } from '../../ui/PageHeader'
+import { dispatchButtonId, EMPTY_ACTION_ID, NEXT_KEEP_ID, NEXT_REMOVE_ID } from './focusIds'
 import { GROUPS } from './groups'
 import { queueSummary, queueTitle } from './headline'
 import { NextOrderWindow } from './NextOrderWindow'
 import { QueueGroup } from './QueueGroup'
 
-// Where the focus goes once an action settles: the "Despachada" button of an order, or
-// the empty-queue state when nothing is left.
-type FocusTarget = number | 'empty'
-
-const EMPTY_ACTION_ID = 'queue-empty-action'
+// The same order can be taken out from the "Próxima a preparar" window or from its row, so
+// the confirmation remembers where it was asked and shows up only there.
+interface Confirming {
+  orderId: number
+  place: 'window' | 'row'
+}
 
 export function ColaPage() {
   const queue = useDispatchQueue()
@@ -28,23 +30,21 @@ export function ColaPage() {
   const removeFromDispatch = useRemoveFromDispatch()
   const queryClient = useQueryClient()
 
-  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+  const [confirming, setConfirming] = useState<Confirming | null>(null)
   const [busyIds, setBusyIds] = useState<number[]>([])
   const [message, setMessage] = useState<string | null>(null)
-  // A ref, not state: it only tells the effect below where to move the focus after a render.
-  const focusTarget = useRef<FocusTarget | null>(null)
+  // A ref, not state: it only tells the effect below which element id to focus after a render.
+  const focusTarget = useRef<string | null>(null)
 
   useEffect(() => {
     if (focusTarget.current === null) return
-    const element = document.getElementById(
-      focusTarget.current === 'empty' ? EMPTY_ACTION_ID : `dispatch-${focusTarget.current}`,
-    )
+    const element = document.getElementById(focusTarget.current)
     if (element) {
       element.focus()
       focusTarget.current = null
     }
     // Runs again on every re-render the action causes, in case the target was not there yet.
-  }, [queue.data, message, busyIds])
+  }, [queue.data, message, busyIds, confirming])
 
   async function leaveQueue(
     order: QueuedOrder,
@@ -52,7 +52,7 @@ export function ColaPage() {
     successMessage: string,
   ) {
     const index = queue.data?.items.findIndex((o) => o.id === order.id) ?? 0
-    setConfirmingId(null)
+    setConfirming(null)
     setBusyIds((ids) => [...ids, order.id])
     let result: string
     try {
@@ -67,13 +67,17 @@ export function ColaPage() {
     // The hook refreshed the cache before resolving, so this is already the new queue.
     const items = queryClient.getQueryData<Page<QueuedOrder>>(queryKeys.dispatch)?.items ?? []
     const next = items[Math.min(index, items.length - 1)]
-    focusTarget.current = next ? next.id : 'empty'
+    focusTarget.current = next ? dispatchButtonId(next.id) : EMPTY_ACTION_ID
     setMessage(result)
     setBusyIds((ids) => ids.filter((id) => id !== order.id))
   }
 
   function dispatchOrder(order: QueuedOrder) {
     return leaveQueue(order, markDispatched.mutateAsync, `Orden ${order.id} despachada.`)
+  }
+
+  function removeOrder(order: QueuedOrder) {
+    return leaveQueue(order, removeFromDispatch.mutateAsync, `Orden ${order.id} fuera de la cola.`)
   }
 
   if (!queue.data) {
@@ -127,7 +131,17 @@ export function ColaPage() {
           <NextOrderWindow
             order={items[0]}
             busy={busyIds.includes(items[0].id)}
+            confirming={confirming?.place === 'window' && confirming.orderId === items[0].id}
             onDispatch={() => dispatchOrder(items[0])}
+            onAskRemove={() => {
+              focusTarget.current = NEXT_KEEP_ID
+              setConfirming({ orderId: items[0].id, place: 'window' })
+            }}
+            onKeep={() => {
+              focusTarget.current = NEXT_REMOVE_ID
+              setConfirming(null)
+            }}
+            onRemove={() => removeOrder(items[0])}
           />
           {GROUPS.map(({ status }) => {
             const entries = items
@@ -139,18 +153,12 @@ export function ColaPage() {
                 key={status}
                 status={status}
                 entries={entries}
-                confirmingId={confirmingId}
+                confirmingId={confirming?.place === 'row' ? confirming.orderId : null}
                 busyIds={busyIds}
                 onDispatch={dispatchOrder}
-                onAskRemove={(order) => setConfirmingId(order.id)}
-                onKeep={() => setConfirmingId(null)}
-                onRemove={(order) =>
-                  leaveQueue(
-                    order,
-                    removeFromDispatch.mutateAsync,
-                    `Orden ${order.id} fuera de la cola.`,
-                  )
-                }
+                onAskRemove={(order) => setConfirming({ orderId: order.id, place: 'row' })}
+                onKeep={() => setConfirming(null)}
+                onRemove={removeOrder}
               />
             )
           })}

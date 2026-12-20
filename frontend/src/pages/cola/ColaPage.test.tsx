@@ -104,6 +104,55 @@ it('confirming removal takes the order out of the queue', async () => {
   expect(screen.queryByRole('rowheader', { name: '101' })).not.toBeInTheDocument()
 })
 
+it('the next order window asks before removing and keeping it returns the focus', async () => {
+  let deletes = 0
+  server.use(
+    http.get(`${API}/dispatch`, () => pageResponse([overdue, today])),
+    http.delete(`${API}/dispatch/101`, () => {
+      deletes += 1
+      return new Response(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp('/')
+  const next = await screen.findByRole('region', { name: 'Próxima a preparar' })
+
+  await user.click(within(next).getByRole('button', { name: 'Sacar de la cola' }))
+
+  expect(within(next).getByText('¿La sacás de la cola?')).toBeInTheDocument()
+  expect(within(next).getByRole('button', { name: 'Dejarla' })).toHaveFocus()
+  // The row of the same order keeps its own actions.
+  const row = screen.getByRole('rowheader', { name: '101' }).closest('tr')!
+  expect(within(row).getByRole('button', { name: 'Despachada' })).toBeInTheDocument()
+
+  await user.click(within(next).getByRole('button', { name: 'Dejarla' }))
+
+  expect(within(next).getByRole('button', { name: 'Sacar de la cola' })).toHaveFocus()
+  expect(deletes).toBe(0)
+})
+
+it('removing from the next order window takes it out and shows the following one', async () => {
+  let removed = false
+  server.use(
+    http.get(`${API}/dispatch`, () => pageResponse(removed ? [today] : [overdue, today])),
+    http.delete(`${API}/dispatch/101`, () => {
+      removed = true
+      return new Response(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp('/')
+  const next = await screen.findByRole('region', { name: 'Próxima a preparar' })
+
+  await user.click(within(next).getByRole('button', { name: 'Sacar de la cola' }))
+  await user.click(within(next).getByRole('button', { name: 'Sí, sacar' }))
+
+  expect(await screen.findByText(/Orden 101 fuera de la cola\./)).toBeInTheDocument()
+  expect(screen.queryByRole('rowheader', { name: '101' })).not.toBeInTheDocument()
+  expect(within(next).getByRole('heading', { name: '102' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Despachada' })).toHaveFocus()
+})
+
 it('keeps the order in the list and says so when dispatching fails', async () => {
   server.use(
     http.get(`${API}/dispatch`, () => pageResponse([overdue])),

@@ -2,15 +2,28 @@ import type { QueuedOrder } from '../../api/types'
 import { formatDateTime, logisticLabel } from '../../lib/format'
 import { Button } from '../../ui/Button'
 import { StatusPill } from '../../ui/StatusPill'
+import { NEXT_KEEP_ID, NEXT_REMOVE_ID } from './focusIds'
 import { GROUPS } from './groups'
 
 interface NextOrderWindowProps {
   order: QueuedOrder
   busy: boolean
+  confirming: boolean
   onDispatch: () => void
+  onAskRemove: () => void
+  onKeep: () => void
+  onRemove: () => void
 }
 
-export function NextOrderWindow({ order, busy, onDispatch }: NextOrderWindowProps) {
+export function NextOrderWindow({
+  order,
+  busy,
+  confirming,
+  onDispatch,
+  onAskRemove,
+  onKeep,
+  onRemove,
+}: NextOrderWindowProps) {
   const group = GROUPS.find((g) => g.status === order.due_status)
   return (
     <section className="sa-window" aria-label="Próxima a preparar">
@@ -85,9 +98,32 @@ export function NextOrderWindow({ order, busy, onDispatch }: NextOrderWindowProp
               Pagada el {formatDateTime(order.date_closed)}
             </p>
           )}
-          <Button variant="deep" icon="check" disabled={busy} onClick={onDispatch}>
-            Marcar como despachada
-          </Button>
+          {confirming ? (
+            <>
+              <p style={{ fontWeight: 600 }}>¿La sacás de la cola?</p>
+              <Button variant="deep" disabled={busy} onClick={onRemove}>
+                Sí, sacar
+              </Button>
+              <Button id={NEXT_KEEP_ID} variant="line" disabled={busy} onClick={onKeep}>
+                Dejarla
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="deep" icon="check" disabled={busy} onClick={onDispatch}>
+                Marcar como despachada
+              </Button>
+              <Button
+                id={NEXT_REMOVE_ID}
+                variant="line"
+                icon="x"
+                disabled={busy}
+                onClick={onAskRemove}
+              >
+                Sacar de la cola
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </section>
