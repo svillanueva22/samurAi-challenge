@@ -59,7 +59,9 @@ def _order(
     )
 
 
-def _item(item_id: str, variation_id: int | None, sku: str | None, title: str, quantity: int, price: str) -> OrderItem:
+def _item(
+    item_id: str, variation_id: int | None, sku: str | None, title: str, quantity: int, price: str
+) -> OrderItem:
     return OrderItem(
         item_id=item_id,
         variation_id=variation_id,
@@ -72,50 +74,179 @@ def _item(item_id: str, variation_id: int | None, sku: str | None, title: str, q
 
 # Mirror of initial-test-data.sql.
 DATASET = {
-    101: _order(101, OrderStatus.PAID, _utc(10, 0), _utc(10, 5), _utc(10, 5), "37000", 5001, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")],
-                stock_status=OrderStockStatus.DEDUCTED, required_dispatch_date=date(2026, 10, 22)),
-    102: _order(102, OrderStatus.PAID, _utc(11, 0), _utc(11, 2), _utc(11, 2), "40400", 5002, LogisticType.CROSS_DOCKING,
-                [_item("MLA1100000002", None, "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", 1, "21900"),
-                 _item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 1, "18500")],
-                stock_status=OrderStockStatus.INSUFFICIENT),
-    103: _order(103, OrderStatus.CANCELLED, _utc(12, 0), _utc(12, 1), _utc(12, 40), "19600", 5003, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 2, "9800")],
-                stock_status=OrderStockStatus.RETURNED, required_dispatch_date=date(2026, 10, 19)),
-    104: _order(104, OrderStatus.PAID, _utc(13, 0), _utc(13, 1), _utc(13, 1), "3000", 5004, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000008", None, None, "[LLAVERO]", 2, "1500")],
-                stock_status=OrderStockStatus.UNTRACKED, required_dispatch_date=date(2026, 10, 22)),
-    105: _order(105, OrderStatus.CONFIRMED, _utc(14, 0), None, _utc(14, 0), "29400", 5005, LogisticType.DROP_OFF,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 3, "9800")]),
-    106: _order(106, OrderStatus.PAID, _utc(15, 0), _utc(15, 1), _utc(15, 1), "129800", 5006, LogisticType.FULFILLMENT,
-                [_item("MLA1100000005", 555001, "ZAP-42", "[ZAPATILLA]", 2, "64900")],
-                stock_status=OrderStockStatus.FULFILLMENT),
-    107: _order(107, OrderStatus.PAID, _utc(16, 0), _utc(16, 1), _utc(16, 1), "18500.50", 5007, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000001", 111002, "REM-NEG-L", "[REMERA]", 1, "18500.50")]),
-    108: _order(108, OrderStatus.PAID, _utc(17, 0), _utc(17, 1), _utc(17, 1), "9800", None, None,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")]),
-    109: _order(109, OrderStatus.PAID, _utc(18, 0), _utc(18, 1), _utc(18, 1), "9800", 5009, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
-                stock_status=OrderStockStatus.DEDUCTED, required_dispatch_date=date(2026, 10, 21)),
-    110: _order(110, OrderStatus.PAID, _utc(19, 0), _utc(20, 1), _utc(20, 1), "9800", 5010, LogisticType.CROSS_DOCKING,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
-                stock_status=OrderStockStatus.DEDUCTED, required_dispatch_date=date(2026, 10, 23)),
-    111: _order(111, OrderStatus.PAID, _utc(20, 0), _utc(20, 1), _utc(20, 1), "9800", 5011, LogisticType.DROP_OFF,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
-                stock_status=OrderStockStatus.DEDUCTED, required_dispatch_date=date(2026, 10, 23)),
-    112: _order(112, OrderStatus.PAID, _utc(21, 0), _utc(21, 1), _utc(21, 1), "9800", 5012, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
-                stock_status=OrderStockStatus.DEDUCTED, required_dispatch_date=date(2026, 10, 19),
-                dispatched_at=datetime(2026, 10, 21, 9, 0, tzinfo=UTC)),
-    113: _order(113, OrderStatus.PAID, _utc(22, 0), _utc(22, 1), _utc(22, 1), "9800", 5013, LogisticType.CROSS_DOCKING,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
-                stock_status=OrderStockStatus.DEDUCTED, required_dispatch_date=date(2026, 10, 19),
-                dispatch_removed_at=datetime(2026, 10, 21, 9, 30, tzinfo=UTC)),
+    101: _order(
+        101,
+        OrderStatus.PAID,
+        _utc(10, 0),
+        _utc(10, 5),
+        _utc(10, 5),
+        "37000",
+        5001,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")],
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 22),
+    ),
+    102: _order(
+        102,
+        OrderStatus.PAID,
+        _utc(11, 0),
+        _utc(11, 2),
+        _utc(11, 2),
+        "40400",
+        5002,
+        LogisticType.CROSS_DOCKING,
+        [
+            _item("MLA1100000002", None, "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", 1, "21900"),
+            _item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 1, "18500"),
+        ],
+        stock_status=OrderStockStatus.INSUFFICIENT,
+    ),
+    103: _order(
+        103,
+        OrderStatus.CANCELLED,
+        _utc(12, 0),
+        _utc(12, 1),
+        _utc(12, 40),
+        "19600",
+        5003,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 2, "9800")],
+        stock_status=OrderStockStatus.RETURNED,
+        required_dispatch_date=date(2026, 10, 19),
+    ),
+    104: _order(
+        104,
+        OrderStatus.PAID,
+        _utc(13, 0),
+        _utc(13, 1),
+        _utc(13, 1),
+        "3000",
+        5004,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000008", None, None, "[LLAVERO]", 2, "1500")],
+        stock_status=OrderStockStatus.UNTRACKED,
+        required_dispatch_date=date(2026, 10, 22),
+    ),
+    105: _order(
+        105,
+        OrderStatus.CONFIRMED,
+        _utc(14, 0),
+        None,
+        _utc(14, 0),
+        "29400",
+        5005,
+        LogisticType.DROP_OFF,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 3, "9800")],
+    ),
+    106: _order(
+        106,
+        OrderStatus.PAID,
+        _utc(15, 0),
+        _utc(15, 1),
+        _utc(15, 1),
+        "129800",
+        5006,
+        LogisticType.FULFILLMENT,
+        [_item("MLA1100000005", 555001, "ZAP-42", "[ZAPATILLA]", 2, "64900")],
+        stock_status=OrderStockStatus.FULFILLMENT,
+    ),
+    107: _order(
+        107,
+        OrderStatus.PAID,
+        _utc(16, 0),
+        _utc(16, 1),
+        _utc(16, 1),
+        "18500.50",
+        5007,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000001", 111002, "REM-NEG-L", "[REMERA]", 1, "18500.50")],
+    ),
+    108: _order(
+        108,
+        OrderStatus.PAID,
+        _utc(17, 0),
+        _utc(17, 1),
+        _utc(17, 1),
+        "9800",
+        None,
+        None,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
+    ),
+    109: _order(
+        109,
+        OrderStatus.PAID,
+        _utc(18, 0),
+        _utc(18, 1),
+        _utc(18, 1),
+        "9800",
+        5009,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 21),
+    ),
+    110: _order(
+        110,
+        OrderStatus.PAID,
+        _utc(19, 0),
+        _utc(20, 1),
+        _utc(20, 1),
+        "9800",
+        5010,
+        LogisticType.CROSS_DOCKING,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 23),
+    ),
+    111: _order(
+        111,
+        OrderStatus.PAID,
+        _utc(20, 0),
+        _utc(20, 1),
+        _utc(20, 1),
+        "9800",
+        5011,
+        LogisticType.DROP_OFF,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 23),
+    ),
+    112: _order(
+        112,
+        OrderStatus.PAID,
+        _utc(21, 0),
+        _utc(21, 1),
+        _utc(21, 1),
+        "9800",
+        5012,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 19),
+        dispatched_at=datetime(2026, 10, 21, 9, 0, tzinfo=UTC),
+    ),
+    113: _order(
+        113,
+        OrderStatus.PAID,
+        _utc(22, 0),
+        _utc(22, 1),
+        _utc(22, 1),
+        "9800",
+        5013,
+        LogisticType.CROSS_DOCKING,
+        [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 19),
+        dispatch_removed_at=datetime(2026, 10, 21, 9, 30, tzinfo=UTC),
+    ),
 }
 
 
 def _page(ids: list[int], total: int, page: int) -> Page[Order]:
-    return Page[Order](items=[DATASET[id] for id in ids], total=total, page=page, page_size=PAGE_SIZE)
+    return Page[Order](
+        items=[DATASET[id] for id in ids], total=total, page=page, page_size=PAGE_SIZE
+    )
 
 
 @pytest.fixture
@@ -130,10 +261,18 @@ async def test_upsert_when_order_is_new_returns_created(adapter, db):
     # 1. Arrange
     NEW_ORDER_ID = 999
     ORDER = _order(
-        NEW_ORDER_ID, OrderStatus.PAID, _utc(18, 0), _utc(18, 5), _utc(18, 5), "40400.25", 5999,
+        NEW_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(18, 0),
+        _utc(18, 5),
+        _utc(18, 5),
+        "40400.25",
+        5999,
         LogisticType.DROP_OFF,
-        [_item("MLA1100000002", None, "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", 1, "21900.25"),
-         _item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 1, "18500")],
+        [
+            _item("MLA1100000002", None, "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", 1, "21900.25"),
+            _item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 1, "18500"),
+        ],
     )
 
     # 2. Act
@@ -141,34 +280,62 @@ async def test_upsert_when_order_is_new_returns_created(adapter, db):
 
     # 3. Assert
     assert result == UpsertResult.CREATED
-    assert count_rows_where(
-        db, ORDERS_TABLE,
-        "id = ? AND status = ? AND date_created = ? AND date_closed = ? AND last_updated = ?"
-        " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?"
-        " AND stock_status = ?",
-        (NEW_ORDER_ID, "paid", "2026-10-20T18:00:00.000000Z", "2026-10-20T18:05:00.000000Z",
-         "2026-10-20T18:05:00.000000Z", "40400.25", "ARS", 5999, "drop_off", "none"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND status = ? AND date_created = ? AND date_closed = ? AND last_updated = ?"
+            " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?"
+            " AND stock_status = ?",
+            (
+                NEW_ORDER_ID,
+                "paid",
+                "2026-10-20T18:00:00.000000Z",
+                "2026-10-20T18:05:00.000000Z",
+                "2026-10-20T18:05:00.000000Z",
+                "40400.25",
+                "ARS",
+                5999,
+                "drop_off",
+                "none",
+            ),
+        )
+        == 1
+    )
     assert count_rows_where(db, ORDER_ITEMS_TABLE, "order_id = ?", (NEW_ORDER_ID,)) == 2
-    assert count_rows_where(
-        db, ORDER_ITEMS_TABLE,
-        "order_id = ? AND position = 0 AND item_id = ? AND variation_id IS NULL AND sku = ?"
-        " AND title = ? AND quantity = 1 AND unit_price = ?",
-        (NEW_ORDER_ID, "MLA1100000002", "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", "21900.25"),
-    ) == 1
-    assert count_rows_where(
-        db, ORDER_ITEMS_TABLE,
-        "order_id = ? AND position = 1 AND item_id = ? AND variation_id = ? AND sku = ?"
-        " AND title = ? AND quantity = 1 AND unit_price = ?",
-        (NEW_ORDER_ID, "MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", "18500"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDER_ITEMS_TABLE,
+            "order_id = ? AND position = 0 AND item_id = ? AND variation_id IS NULL AND sku = ?"
+            " AND title = ? AND quantity = 1 AND unit_price = ?",
+            (NEW_ORDER_ID, "MLA1100000002", "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", "21900.25"),
+        )
+        == 1
+    )
+    assert (
+        count_rows_where(
+            db,
+            ORDER_ITEMS_TABLE,
+            "order_id = ? AND position = 1 AND item_id = ? AND variation_id = ? AND sku = ?"
+            " AND title = ? AND quantity = 1 AND unit_price = ?",
+            (NEW_ORDER_ID, "MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", "18500"),
+        )
+        == 1
+    )
 
 
 async def test_upsert_when_last_updated_is_newer_returns_updated(adapter, db):
     # 1. Arrange
     CONFIRMED_ORDER_ID = 105
     ORDER = _order(
-        CONFIRMED_ORDER_ID, OrderStatus.PAID, _utc(14, 0), _utc(14, 30), _utc(14, 30), "9800", 5005,
+        CONFIRMED_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(14, 0),
+        _utc(14, 30),
+        _utc(14, 30),
+        "9800",
+        5005,
         LogisticType.DROP_OFF,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
     )
@@ -178,29 +345,53 @@ async def test_upsert_when_last_updated_is_newer_returns_updated(adapter, db):
 
     # 3. Assert
     assert result == UpsertResult.UPDATED
-    assert count_rows_where(
-        db, ORDERS_TABLE,
-        "id = ? AND status = ? AND date_created = ? AND date_closed = ? AND last_updated = ?"
-        " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?"
-        " AND stock_status = ?",
-        (CONFIRMED_ORDER_ID, "paid", "2026-10-20T14:00:00.000000Z", "2026-10-20T14:30:00.000000Z",
-         "2026-10-20T14:30:00.000000Z", "9800", "ARS", 5005, "drop_off", "none"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND status = ? AND date_created = ? AND date_closed = ? AND last_updated = ?"
+            " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?"
+            " AND stock_status = ?",
+            (
+                CONFIRMED_ORDER_ID,
+                "paid",
+                "2026-10-20T14:00:00.000000Z",
+                "2026-10-20T14:30:00.000000Z",
+                "2026-10-20T14:30:00.000000Z",
+                "9800",
+                "ARS",
+                5005,
+                "drop_off",
+                "none",
+            ),
+        )
+        == 1
+    )
     # Items are replaced: the old one (quantity 3) is gone and only the new one remains.
     assert count_rows_where(db, ORDER_ITEMS_TABLE, "order_id = ?", (CONFIRMED_ORDER_ID,)) == 1
-    assert count_rows_where(
-        db, ORDER_ITEMS_TABLE,
-        "order_id = ? AND position = 0 AND item_id = ? AND variation_id IS NULL AND sku = ?"
-        " AND title = ? AND quantity = 1 AND unit_price = ?",
-        (CONFIRMED_ORDER_ID, "MLA1100000004", "GOR-001", "[GORRA]", "9800"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDER_ITEMS_TABLE,
+            "order_id = ? AND position = 0 AND item_id = ? AND variation_id IS NULL AND sku = ?"
+            " AND title = ? AND quantity = 1 AND unit_price = ?",
+            (CONFIRMED_ORDER_ID, "MLA1100000004", "GOR-001", "[GORRA]", "9800"),
+        )
+        == 1
+    )
 
 
 async def test_upsert_when_order_has_stock_status_returns_updated_and_keeps_it(adapter, db):
     # 1. Arrange
     DEDUCTED_ORDER_ID = 101
     ORDER = _order(
-        DEDUCTED_ORDER_ID, OrderStatus.PAID, _utc(10, 0), _utc(10, 5), _utc(10, 45), "37000", 5001,
+        DEDUCTED_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(10, 0),
+        _utc(10, 5),
+        _utc(10, 45),
+        "37000",
+        5001,
         LogisticType.SELF_SERVICE,
         [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")],
     )
@@ -210,10 +401,15 @@ async def test_upsert_when_order_has_stock_status_returns_updated_and_keeps_it(a
 
     # 3. Assert
     assert result == UpsertResult.UPDATED
-    assert count_rows_where(
-        db, ORDERS_TABLE, "id = ? AND last_updated = ? AND stock_status = ?",
-        (DEDUCTED_ORDER_ID, "2026-10-20T10:45:00.000000Z", "deducted"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND last_updated = ? AND stock_status = ?",
+            (DEDUCTED_ORDER_ID, "2026-10-20T10:45:00.000000Z", "deducted"),
+        )
+        == 1
+    )
 
 
 async def test_upsert_when_last_updated_is_older_returns_skipped(adapter, db):
@@ -221,7 +417,13 @@ async def test_upsert_when_last_updated_is_older_returns_skipped(adapter, db):
     CANCELLED_ORDER_ID = 103
     # The paid version (12:10) arrives after the cancelled one (12:40) was stored.
     ORDER = _order(
-        CANCELLED_ORDER_ID, OrderStatus.PAID, _utc(12, 0), _utc(12, 1), _utc(12, 10), "19600", 5003,
+        CANCELLED_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(12, 0),
+        _utc(12, 1),
+        _utc(12, 10),
+        "19600",
+        5003,
         LogisticType.SELF_SERVICE,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 5, "9800")],
     )
@@ -231,21 +433,35 @@ async def test_upsert_when_last_updated_is_older_returns_skipped(adapter, db):
 
     # 3. Assert
     assert result == UpsertResult.SKIPPED
-    assert count_rows_where(
-        db, ORDERS_TABLE, "id = ? AND status = ? AND last_updated = ?",
-        (CANCELLED_ORDER_ID, "cancelled", "2026-10-20T12:40:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND status = ? AND last_updated = ?",
+            (CANCELLED_ORDER_ID, "cancelled", "2026-10-20T12:40:00.000000Z"),
+        )
+        == 1
+    )
     assert count_rows_where(db, ORDER_ITEMS_TABLE, "order_id = ?", (CANCELLED_ORDER_ID,)) == 1
-    assert count_rows_where(
-        db, ORDER_ITEMS_TABLE, "order_id = ? AND quantity = 2", (CANCELLED_ORDER_ID,)
-    ) == 1
+    assert (
+        count_rows_where(
+            db, ORDER_ITEMS_TABLE, "order_id = ? AND quantity = 2", (CANCELLED_ORDER_ID,)
+        )
+        == 1
+    )
 
 
 async def test_upsert_when_last_updated_is_equal_returns_skipped(adapter, db):
     # 1. Arrange
     CANCELLED_ORDER_ID = 103
     ORDER = _order(
-        CANCELLED_ORDER_ID, OrderStatus.PAID, _utc(12, 0), _utc(12, 1), _utc(12, 40), "19600", 5003,
+        CANCELLED_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(12, 0),
+        _utc(12, 1),
+        _utc(12, 40),
+        "19600",
+        5003,
         LogisticType.SELF_SERVICE,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 5, "9800")],
     )
@@ -255,20 +471,36 @@ async def test_upsert_when_last_updated_is_equal_returns_skipped(adapter, db):
 
     # 3. Assert
     assert result == UpsertResult.SKIPPED
-    assert count_rows_where(
-        db, ORDERS_TABLE, "id = ? AND status = ? AND last_updated = ?",
-        (CANCELLED_ORDER_ID, "cancelled", "2026-10-20T12:40:00.000000Z"),
-    ) == 1
-    assert count_rows_where(
-        db, ORDER_ITEMS_TABLE, "order_id = ? AND quantity = 2", (CANCELLED_ORDER_ID,)
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND status = ? AND last_updated = ?",
+            (CANCELLED_ORDER_ID, "cancelled", "2026-10-20T12:40:00.000000Z"),
+        )
+        == 1
+    )
+    assert (
+        count_rows_where(
+            db, ORDER_ITEMS_TABLE, "order_id = ? AND quantity = 2", (CANCELLED_ORDER_ID,)
+        )
+        == 1
+    )
 
 
-async def test_upsert_when_order_was_dispatched_returns_updated_and_keeps_dispatch_fields(adapter, db):
+async def test_upsert_when_order_was_dispatched_returns_updated_and_keeps_dispatch_fields(
+    adapter, db
+):
     # 1. Arrange
     DISPATCHED_ORDER_ID = 112
     ORDER = _order(
-        DISPATCHED_ORDER_ID, OrderStatus.PAID, _utc(21, 0), _utc(21, 1), _utc(21, 45), "9800", 5012,
+        DISPATCHED_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(21, 0),
+        _utc(21, 1),
+        _utc(21, 45),
+        "9800",
+        5012,
         LogisticType.SELF_SERVICE,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
     )
@@ -278,19 +510,36 @@ async def test_upsert_when_order_was_dispatched_returns_updated_and_keeps_dispat
 
     # 3. Assert
     assert result == UpsertResult.UPDATED
-    assert count_rows_where(
-        db, ORDERS_TABLE,
-        "id = ? AND last_updated = ? AND required_dispatch_date = ? AND dispatched_at = ?"
-        " AND dispatch_removed_at IS NULL",
-        (DISPATCHED_ORDER_ID, "2026-10-20T21:45:00.000000Z", "2026-10-19", "2026-10-21T09:00:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND last_updated = ? AND required_dispatch_date = ? AND dispatched_at = ?"
+            " AND dispatch_removed_at IS NULL",
+            (
+                DISPATCHED_ORDER_ID,
+                "2026-10-20T21:45:00.000000Z",
+                "2026-10-19",
+                "2026-10-21T09:00:00.000000Z",
+            ),
+        )
+        == 1
+    )
 
 
-async def test_upsert_when_order_was_removed_from_dispatch_returns_updated_and_keeps_dispatch_fields(adapter, db):
+async def test_upsert_when_order_was_removed_from_dispatch_returns_updated_and_keeps_dispatch_fields(
+    adapter, db
+):
     # 1. Arrange
     REMOVED_ORDER_ID = 113
     ORDER = _order(
-        REMOVED_ORDER_ID, OrderStatus.PAID, _utc(22, 0), _utc(22, 1), _utc(22, 45), "9800", 5013,
+        REMOVED_ORDER_ID,
+        OrderStatus.PAID,
+        _utc(22, 0),
+        _utc(22, 1),
+        _utc(22, 45),
+        "9800",
+        5013,
         LogisticType.CROSS_DOCKING,
         [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 1, "9800")],
     )
@@ -300,12 +549,21 @@ async def test_upsert_when_order_was_removed_from_dispatch_returns_updated_and_k
 
     # 3. Assert
     assert result == UpsertResult.UPDATED
-    assert count_rows_where(
-        db, ORDERS_TABLE,
-        "id = ? AND last_updated = ? AND required_dispatch_date = ? AND dispatched_at IS NULL"
-        " AND dispatch_removed_at = ?",
-        (REMOVED_ORDER_ID, "2026-10-20T22:45:00.000000Z", "2026-10-19", "2026-10-21T09:30:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND last_updated = ? AND required_dispatch_date = ? AND dispatched_at IS NULL"
+            " AND dispatch_removed_at = ?",
+            (
+                REMOVED_ORDER_ID,
+                "2026-10-20T22:45:00.000000Z",
+                "2026-10-19",
+                "2026-10-21T09:30:00.000000Z",
+            ),
+        )
+        == 1
+    )
 
 
 # --- list_orders: the 8 pagination scenarios --------------------------------
@@ -385,7 +643,9 @@ async def test_list_orders_when_first_page_filtered_by_status_returns_matching_o
     assert result == EXPECTED
 
 
-async def test_list_orders_when_second_page_filtered_by_status_returns_next_matching_orders(adapter):
+async def test_list_orders_when_second_page_filtered_by_status_returns_next_matching_orders(
+    adapter,
+):
     # 1. Arrange
     FILTERS = OrderFilters(status=OrderStatus.PAID)
     EXPECTED = _page([111, 110], total=11, page=2)
@@ -425,7 +685,9 @@ async def test_list_orders_when_filtered_by_logistic_type_returns_matching_order
     assert result == EXPECTED
 
 
-async def test_list_orders_when_filtered_by_status_and_logistic_type_returns_orders_matching_both(adapter):
+async def test_list_orders_when_filtered_by_status_and_logistic_type_returns_orders_matching_both(
+    adapter,
+):
     # 1. Arrange
     FILTERS = OrderFilters(status=OrderStatus.PAID, logistic_type=LogisticType.SELF_SERVICE)
     EXPECTED = _page([107, 104], total=5, page=2)
@@ -486,10 +748,15 @@ async def test_set_sync_effects_when_order_has_no_date_writes_stock_status_and_d
     await adapter.set_sync_effects(INSUFFICIENT_ORDER_ID, STOCK_STATUS, REQUIRED_DISPATCH_DATE)
 
     # 3. Assert
-    assert count_rows_where(
-        db, ORDERS_TABLE, "id = ? AND stock_status = ? AND required_dispatch_date = ?",
-        (INSUFFICIENT_ORDER_ID, "deducted", "2026-10-21"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND stock_status = ? AND required_dispatch_date = ?",
+            (INSUFFICIENT_ORDER_ID, "deducted", "2026-10-21"),
+        )
+        == 1
+    )
     # The other orders keep their stock_status: 101, 109, 110, 111, 112 and 113 were already deducted.
     assert count_rows_where(db, ORDERS_TABLE, "stock_status = ?", ("deducted",)) == 7
 
@@ -504,13 +771,20 @@ async def test_set_sync_effects_when_order_has_no_date_and_none_is_given_keeps_i
     await adapter.set_sync_effects(INSUFFICIENT_ORDER_ID, STOCK_STATUS, NO_DATE)
 
     # 3. Assert
-    assert count_rows_where(
-        db, ORDERS_TABLE, "id = ? AND stock_status = ? AND required_dispatch_date IS NULL",
-        (INSUFFICIENT_ORDER_ID, "insufficient"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND stock_status = ? AND required_dispatch_date IS NULL",
+            (INSUFFICIENT_ORDER_ID, "insufficient"),
+        )
+        == 1
+    )
 
 
-async def test_set_sync_effects_when_order_already_has_a_date_writes_stock_status_and_keeps_the_date(adapter, db):
+async def test_set_sync_effects_when_order_already_has_a_date_writes_stock_status_and_keeps_the_date(
+    adapter, db
+):
     # 1. Arrange
     QUEUED_ORDER_ID = 101
     STOCK_STATUS = OrderStockStatus.RETURNED
@@ -520,10 +794,15 @@ async def test_set_sync_effects_when_order_already_has_a_date_writes_stock_statu
     await adapter.set_sync_effects(QUEUED_ORDER_ID, STOCK_STATUS, NEW_DATE)
 
     # 3. Assert
-    assert count_rows_where(
-        db, ORDERS_TABLE, "id = ? AND stock_status = ? AND required_dispatch_date = ?",
-        (QUEUED_ORDER_ID, "returned", "2026-10-22"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND stock_status = ? AND required_dispatch_date = ?",
+            (QUEUED_ORDER_ID, "returned", "2026-10-22"),
+        )
+        == 1
+    )
 
 
 async def test_set_sync_effects_when_order_does_not_exist_raises_not_found_error(adapter):
@@ -540,7 +819,9 @@ async def test_set_sync_effects_when_order_does_not_exist_raises_not_found_error
 # --- next_dispatch ---------------------------------------------------------------
 
 
-async def test_next_dispatch_when_queue_has_orders_returns_first_by_date_then_closed_then_id(adapter):
+async def test_next_dispatch_when_queue_has_orders_returns_first_by_date_then_closed_then_id(
+    adapter,
+):
     # 1. Arrange
     # 109 has the earliest date and the latest date_closed of the queue. 112, 113 and 103
     # (date 2026-10-19) would come first if the queue condition let them in.
@@ -584,12 +865,16 @@ async def test_mark_dispatched_when_order_is_in_the_queue_writes_dispatched_at(a
     await adapter.mark_dispatched(ORDER_ID, NOW)
 
     # 3. Assert
-    assert count_rows_where(
-        db, ORDERS_TABLE,
-        "id = ? AND dispatched_at = ? AND dispatch_removed_at IS NULL AND required_dispatch_date = ?"
-        " AND status = ?",
-        (ORDER_ID, NOW_DB, "2026-10-21", "paid"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND dispatched_at = ? AND dispatch_removed_at IS NULL AND required_dispatch_date = ?"
+            " AND status = ?",
+            (ORDER_ID, NOW_DB, "2026-10-21", "paid"),
+        )
+        == 1
+    )
     assert count_rows_where(db, ORDERS_TABLE, "dispatched_at IS NOT NULL") == 2
 
 
@@ -650,7 +935,9 @@ async def test_mark_dispatched_when_order_does_not_exist_raises_not_found_error(
         await adapter.mark_dispatched(MISSING_ORDER_ID, NOW)
 
 
-async def test_remove_from_dispatch_when_order_is_in_the_queue_writes_dispatch_removed_at(adapter, db):
+async def test_remove_from_dispatch_when_order_is_in_the_queue_writes_dispatch_removed_at(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID = QUEUED_ORDER_ID
 
@@ -658,16 +945,22 @@ async def test_remove_from_dispatch_when_order_is_in_the_queue_writes_dispatch_r
     await adapter.remove_from_dispatch(ORDER_ID, NOW)
 
     # 3. Assert
-    assert count_rows_where(
-        db, ORDERS_TABLE,
-        "id = ? AND dispatch_removed_at = ? AND dispatched_at IS NULL AND required_dispatch_date = ?"
-        " AND status = ?",
-        (ORDER_ID, NOW_DB, "2026-10-21", "paid"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ORDERS_TABLE,
+            "id = ? AND dispatch_removed_at = ? AND dispatched_at IS NULL AND required_dispatch_date = ?"
+            " AND status = ?",
+            (ORDER_ID, NOW_DB, "2026-10-21", "paid"),
+        )
+        == 1
+    )
     assert count_rows_where(db, ORDERS_TABLE, "dispatch_removed_at IS NOT NULL") == 2
 
 
-async def test_remove_from_dispatch_when_order_was_already_dispatched_raises_conflict_error(adapter, db):
+async def test_remove_from_dispatch_when_order_was_already_dispatched_raises_conflict_error(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID = DISPATCHED_ORDER_ID
 
@@ -703,7 +996,9 @@ async def test_remove_from_dispatch_when_order_is_cancelled_raises_conflict_erro
     assert count_rows_where(db, ORDERS_TABLE, "dispatch_removed_at = ?", (NOW_DB,)) == 0
 
 
-async def test_remove_from_dispatch_when_order_has_no_dispatch_date_raises_conflict_error(adapter, db):
+async def test_remove_from_dispatch_when_order_has_no_dispatch_date_raises_conflict_error(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID = WITHOUT_DATE_ORDER_ID
 

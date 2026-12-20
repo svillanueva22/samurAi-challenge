@@ -13,10 +13,7 @@ from src.shared.pagination import Page
 
 
 class PublicationsService:
-    """Publicaciones del vendedor: el catálogo, y las pausas y reactivaciones por falta de stock.
-
-    Solo usa los ports de publicaciones. Qué SKUs pausar o reactivar lo decide StockService.
-    """
+    """Publicaciones del vendedor: el catálogo, y las pausas y reactivaciones por falta de stock."""
 
     def __init__(
         self,
@@ -44,11 +41,7 @@ class PublicationsService:
         return await self._update_where_changed(sku, lambda p: _pause_skus(p, {sku}))
 
     async def reactivate_sku(self, sku: str) -> list[Publication]:
-        """Reactiva lo que se había pausado por falta de stock para el SKU.
-
-        Lo pausado sin motivo (en el marketplace o en el catálogo) no se toca.
-        Devuelve solo las publicaciones que cambiaron.
-        """
+        """Reactiva lo que se había pausado por falta de stock para el SKU."""
         return await self._update_where_changed(sku, lambda p: _reactivate_sku(p, sku))
 
     async def list_by_sku(self, sku: str) -> list[Publication]:
@@ -73,11 +66,7 @@ class PublicationsService:
 
 
 def _pause_skus(publication: Publication, skus: set[str]) -> Publication:
-    """Pauses the active variations of those SKUs.
-
-    The publication itself is paused only if it was active, this call paused at least one
-    of its variations and it has no active variation left. Any other status is not ours to change.
-    """
+    """Pauses the active variations of those SKUs."""
     variations = [
         _paused(variation)
         if variation.sku in skus and variation.status == VariationStatus.ACTIVE
@@ -94,11 +83,7 @@ def _pause_skus(publication: Publication, skus: set[str]) -> Publication:
 
 
 def _reactivate_sku(publication: Publication, sku: str) -> Publication:
-    """Reactivates the SKU's variations paused for being out of stock.
-
-    The publication is reactivated only if it was paused for being out of stock and it has
-    at least one active variation now.
-    """
+    """Reactivates the SKU's variations paused for being out of stock."""
     variations = [
         _activated(variation)
         if variation.sku == sku

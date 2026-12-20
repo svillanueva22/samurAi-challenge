@@ -23,10 +23,19 @@ def _shortage(sku: str, requested: int, available: int) -> StockShortage:
 
 
 def _alert(
-    id: int, order_id: int, info: list[StockShortage], created_at: datetime, resolved_at: datetime | None
+    id: int,
+    order_id: int,
+    info: list[StockShortage],
+    created_at: datetime,
+    resolved_at: datetime | None,
 ) -> Alert:
     return Alert(
-        id=id, order_id=order_id, type=TYPE, info=info, created_at=created_at, resolved_at=resolved_at
+        id=id,
+        order_id=order_id,
+        type=TYPE,
+        info=info,
+        created_at=created_at,
+        resolved_at=resolved_at,
     )
 
 
@@ -43,7 +52,9 @@ DATASET = {
 
 
 def _page(ids: list[int], total: int, page: int) -> Page[Alert]:
-    return Page[Alert](items=[DATASET[id] for id in ids], total=total, page=page, page_size=PAGE_SIZE)
+    return Page[Alert](
+        items=[DATASET[id] for id in ids], total=total, page=page, page_size=PAGE_SIZE
+    )
 
 
 @pytest.fixture
@@ -61,8 +72,10 @@ async def test_create_when_order_has_no_alert_returns_new_alert(adapter, db):
     NOW = _utc(18, 0)
     EXPECTED = _alert(8, ORDER_ID_WITHOUT_ALERT, INFO, NOW, None)
     EXPECTED_INFO_JSON = json.dumps(
-        [{"sku": "ZAP-42", "requested": 3, "available": 0},
-         {"sku": "GOR-001", "requested": 30, "available": 24}]
+        [
+            {"sku": "ZAP-42", "requested": 3, "available": 0},
+            {"sku": "GOR-001", "requested": 30, "available": 24},
+        ]
     )
 
     # 2. Act
@@ -71,11 +84,21 @@ async def test_create_when_order_has_no_alert_returns_new_alert(adapter, db):
     # 3. Assert
     assert result == EXPECTED
     assert count_rows(db, ALERTS_TABLE) == 8
-    assert count_rows_where(
-        db, ALERTS_TABLE,
-        "id = ? AND order_id = ? AND type = ? AND info = ? AND created_at = ? AND resolved_at IS NULL",
-        (8, ORDER_ID_WITHOUT_ALERT, "insufficient_stock", EXPECTED_INFO_JSON, "2026-10-20T18:00:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ALERTS_TABLE,
+            "id = ? AND order_id = ? AND type = ? AND info = ? AND created_at = ? AND resolved_at IS NULL",
+            (
+                8,
+                ORDER_ID_WITHOUT_ALERT,
+                "insufficient_stock",
+                EXPECTED_INFO_JSON,
+                "2026-10-20T18:00:00.000000Z",
+            ),
+        )
+        == 1
+    )
 
 
 async def test_create_when_alert_already_exists_returns_the_existing_alert_untouched(adapter, db):
@@ -91,13 +114,23 @@ async def test_create_when_alert_already_exists_returns_the_existing_alert_untou
     # 3. Assert
     assert result == EXPECTED
     assert count_rows_where(db, ALERTS_TABLE, "order_id = ?", (ORDER_ID_WITH_OPEN_ALERT,)) == 1
-    assert count_rows_where(
-        db, ALERTS_TABLE,
-        "id = ? AND order_id = ? AND type = ? AND created_at = ? AND resolved_at IS NULL"
-        " AND info LIKE ? AND info LIKE ?",
-        (2, ORDER_ID_WITH_OPEN_ALERT, "insufficient_stock", "2026-10-20T11:00:00.000000Z",
-         '%"REM-NEG-M"%', '%"BOT-500"%'),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ALERTS_TABLE,
+            "id = ? AND order_id = ? AND type = ? AND created_at = ? AND resolved_at IS NULL"
+            " AND info LIKE ? AND info LIKE ?",
+            (
+                2,
+                ORDER_ID_WITH_OPEN_ALERT,
+                "insufficient_stock",
+                "2026-10-20T11:00:00.000000Z",
+                '%"REM-NEG-M"%',
+                '%"BOT-500"%',
+            ),
+        )
+        == 1
+    )
 
 
 # --- resolve -----------------------------------------------------------------
@@ -114,12 +147,21 @@ async def test_resolve_when_alert_is_open_returns_resolved_alert(adapter, db):
 
     # 3. Assert
     assert result == EXPECTED
-    assert count_rows_where(
-        db, ALERTS_TABLE,
-        "id = ? AND order_id = ? AND type = ? AND created_at = ? AND resolved_at = ?",
-        (2, ORDER_ID_WITH_OPEN_ALERT, "insufficient_stock", "2026-10-20T11:00:00.000000Z",
-         "2026-10-20T18:00:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ALERTS_TABLE,
+            "id = ? AND order_id = ? AND type = ? AND created_at = ? AND resolved_at = ?",
+            (
+                2,
+                ORDER_ID_WITH_OPEN_ALERT,
+                "insufficient_stock",
+                "2026-10-20T11:00:00.000000Z",
+                "2026-10-20T18:00:00.000000Z",
+            ),
+        )
+        == 1
+    )
 
 
 async def test_resolve_when_alert_is_already_resolved_returns_none(adapter, db):
@@ -133,10 +175,15 @@ async def test_resolve_when_alert_is_already_resolved_returns_none(adapter, db):
     # 3. Assert
     assert result is None
     # The original resolution date is kept.
-    assert count_rows_where(
-        db, ALERTS_TABLE, "id = ? AND order_id = ? AND resolved_at = ?",
-        (1, ORDER_ID_WITH_RESOLVED_ALERT, "2026-10-20T10:30:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            ALERTS_TABLE,
+            "id = ? AND order_id = ? AND resolved_at = ?",
+            (1, ORDER_ID_WITH_RESOLVED_ALERT, "2026-10-20T10:30:00.000000Z"),
+        )
+        == 1
+    )
 
 
 async def test_resolve_when_order_has_no_alert_returns_none(adapter, db):
@@ -180,7 +227,9 @@ async def test_list_alerts_when_first_page_without_filters_returns_newest_alerts
     assert result == EXPECTED
 
 
-async def test_list_alerts_when_second_page_without_filters_returns_next_alerts_breaking_ties_by_id(adapter):
+async def test_list_alerts_when_second_page_without_filters_returns_next_alerts_breaking_ties_by_id(
+    adapter,
+):
     # 1. Arrange
     FILTERS = AlertFilters()
     # 5 and 6 share created_at: the higher id goes first, so 6 closes page 1 and 5 opens page 2.
@@ -243,7 +292,9 @@ async def test_list_alerts_when_second_page_filtered_by_open_returns_next_open_a
     assert result == EXPECTED
 
 
-async def test_list_alerts_when_page_is_out_of_range_filtered_by_resolved_returns_last_page(adapter):
+async def test_list_alerts_when_page_is_out_of_range_filtered_by_resolved_returns_last_page(
+    adapter,
+):
     # 1. Arrange
     FILTERS = AlertFilters(resolved=True)
     OUT_OF_RANGE_PAGE = 99

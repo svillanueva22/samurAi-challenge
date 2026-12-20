@@ -22,15 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 class StockService:
-    """Stock por SKU: la carga inicial, el efecto de cada orden y la consulta de un SKU.
-
-    Solo usa los ports de stock. Las pausas y reactivaciones las delega en PublicationsService
-    y las alertas en AlertsService.
-
-    El stock nunca queda negativo: se lee, se valida y se descuenta con el stock leído como
-    esperado. Si otra escritura lo cambió en el medio (`ConflictError`), se vuelve a leer y a
-    validar, hasta `max_conflict_attempts` veces.
-    """
+    """Stock por SKU: la carga inicial, el efecto de cada orden y la consulta de un SKU."""
 
     def __init__(
         self,
@@ -54,12 +46,7 @@ class StockService:
         self._max_conflict_attempts = max_conflict_attempts
 
     async def load_initial_stock(self) -> InitialStockLoad:
-        """Carga el conteo del depósito y el catálogo. Se llama una vez, al arrancar.
-
-        Los SKUs del catálogo que no están en el conteo se crean con stock 0. Las variaciones
-        de los SKUs en 0 se guardan pausadas por falta de stock.
-        Lanza `InvalidExternalResponseError` si el conteo es de otro vendedor.
-        """
+        """Carga el conteo del depósito y el catálogo. Se llama una vez, al arrancar."""
         snapshot = await self._warehouse_stock.get_snapshot()
         if snapshot.seller_id != self._seller_id:
             raise InvalidExternalResponseError(
@@ -89,12 +76,7 @@ class StockService:
         )
 
     async def apply_order(self, order: Order) -> StockOutcome:
-        """Aplica al stock la versión de la orden que se acaba de guardar.
-
-        `paid` descuenta (todo o nada) y `cancelled` devuelve lo descontado. Es idempotente:
-        el ledger de movimientos dice qué ya se aplicó. Cualquier otro status no toca el stock.
-        Lanza `ConflictError` si el stock cambió en cada uno de los intentos.
-        """
+        """Aplica al stock la versión de la orden que se acaba de guardar."""
         if order.status == OrderStatus.PAID:
             return await self._apply_paid(order)
         if order.status == OrderStatus.CANCELLED:

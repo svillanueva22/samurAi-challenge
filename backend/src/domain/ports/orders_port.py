@@ -18,7 +18,10 @@ class OrdersPort(ABC):
 
     @abstractmethod
     async def list_orders(self, filters: OrderFilters, page: int, page_size: int) -> Page[Order]:
-        """Órdenes por `date_created` descendente. Una `page` fuera de rango se ajusta a la última."""
+        """Órdenes por `date_created` descendente.
+
+        Una `page` fuera de rango se ajusta a la última.
+        """
 
     @abstractmethod
     async def get_order(self, order_id: int) -> Order:

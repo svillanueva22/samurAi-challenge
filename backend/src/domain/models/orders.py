@@ -60,14 +60,18 @@ class Order(BaseModel):
     status: OrderStatus
     date_created: AwareDatetime
     date_closed: AwareDatetime | None  # payment date; None if not paid
-    last_updated: AwareDatetime  # order version: decides whether an upsert overwrites the stored one
+    last_updated: (
+        AwareDatetime  # order version: decides whether an upsert overwrites the stored one
+    )
     total_amount: Decimal = Field(ge=0)
     currency_id: str
     shipping_id: int | None
     logistic_type: LogisticType | None  # None if the order has no shipment
     items: list[OrderItem]
-    stock_status: OrderStockStatus = OrderStockStatus.NONE  # Internal; warehouse stock, independent of the marketplace's stock_status
-    # Internal. Argentine calendar day the order must be dispatched by; None if it never entered the queue.
+    # Internal; warehouse stock, independent of the marketplace's stock_status.
+    stock_status: OrderStockStatus = OrderStockStatus.NONE
+    # Internal. Argentine calendar day the order must be dispatched by;
+    # None if it never entered the queue.
     required_dispatch_date: date | None = None
     dispatched_at: AwareDatetime | None = None  # ours; the seller marked it as dispatched
     dispatch_removed_at: AwareDatetime | None = None  # ours; the seller took it out of the queue
@@ -93,3 +97,6 @@ class SyncResult(BaseModel):
 
     upsert: UpsertResult
     stock_status: OrderStockStatus | None  # None if the upsert was SKIPPED (not evaluated)
+    # The dispatch date this version qualifies for; None if it doesn't enter the queue or SKIPPED.
+    # The stored date is never recalculated, so it may differ from this one.
+    required_dispatch_date: date | None

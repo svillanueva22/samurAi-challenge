@@ -13,11 +13,10 @@ class AlertsService:
         self._alerts = alerts
         self._clock = clock
 
-    async def raise_insufficient_stock(self, order_id: int, shortages: list[StockShortage]) -> Alert:
-        """Abre la alerta de stock insuficiente de la orden.
-
-        Si ya había una (abierta o resuelta), la devuelve sin cambios.
-        """
+    async def raise_insufficient_stock(
+        self, order_id: int, shortages: list[StockShortage]
+    ) -> Alert:
+        """Abre la alerta de stock insuficiente de la orden."""
         return await self._alerts.create(
             order_id, AlertType.INSUFFICIENT_STOCK, shortages, self._clock()
         )

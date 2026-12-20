@@ -22,11 +22,7 @@ _ORDER_RESOURCE = re.compile(r"^/orders/(\d+)$")
 
 
 class NotificationsService:
-    """Ingesta de órdenes: recibe notificaciones del marketplace y las procesa desde la cola.
-
-    Solo usa el port de su entidad (la cola). Las órdenes las sincroniza a través de
-    OrdersService, que es el dueño de los ports de órdenes.
-    """
+    """Ingesta de órdenes: recibe notificaciones del marketplace y las procesa desde la cola."""
 
     def __init__(
         self,

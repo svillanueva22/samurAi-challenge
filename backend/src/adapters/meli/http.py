@@ -36,4 +36,6 @@ async def get_json(client: httpx.AsyncClient, path: str) -> Any:
     try:
         return response.json()
     except ValueError as exc:
-        raise InvalidExternalResponseError(f"Meli respondió un body que no es JSON: GET {path}") from exc
+        raise InvalidExternalResponseError(
+            f"Meli respondió un body que no es JSON: GET {path}"
+        ) from exc

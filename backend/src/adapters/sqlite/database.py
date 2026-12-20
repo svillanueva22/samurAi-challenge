@@ -51,7 +51,8 @@ async def read_transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
 async def reset_database(path: str | Path) -> None:
     """Borra la base y la crea de cero con el esquema. Se llama en cada arranque."""
     for suffix in ("", "-wal", "-shm"):
-        Path(f"{path}{suffix}").unlink(missing_ok=True)
+        # Runs once at startup, before the app serves any request.
+        Path(f"{path}{suffix}").unlink(missing_ok=True)  # noqa: ASYNC240
 
     db = await connect(path)
     try:
@@ -79,4 +80,5 @@ def to_db_date(value: date) -> str:
 
 
 def from_db_date(value: str) -> date:
-    return datetime.strptime(value, _DATE_FORMAT).date()
+    # Only the calendar day is kept, so a naive datetime never escapes.
+    return datetime.strptime(value, _DATE_FORMAT).date()  # noqa: DTZ007

@@ -36,7 +36,9 @@ CATALOG = [
         "Remera lisa algodón",
         [make_variation("REM-NEG-M", 111001), make_variation("REM-NEG-L", 111002)],
     ),
-    make_publication("MLA1100000002", "Remera negra talle M - Envío gratis", [make_variation("REM-NEG-M")]),
+    make_publication(
+        "MLA1100000002", "Remera negra talle M - Envío gratis", [make_variation("REM-NEG-M")]
+    ),
     make_publication(
         "MLA1100000003",
         "Remera negra premium",

@@ -160,7 +160,9 @@ class SqliteOrdersAdapter(OrdersPort):
                 " required_dispatch_date = COALESCE(required_dispatch_date, ?) WHERE id = ?",
                 (
                     stock_status.value,
-                    to_db_date(required_dispatch_date) if required_dispatch_date is not None else None,
+                    to_db_date(required_dispatch_date)
+                    if required_dispatch_date is not None
+                    else None,
                     order_id,
                 ),
             )

@@ -102,7 +102,9 @@ async def test_get_order_when_item_has_no_sku_returns_item_with_null_sku(
 ):
     # 1. Arrange
     NO_SKU_ORDER_ID = 2000006523492
-    meli_api.get(f"/orders/{NO_SKU_ORDER_ID}").respond(200, json=load_fixture("order_without_sku.json"))
+    meli_api.get(f"/orders/{NO_SKU_ORDER_ID}").respond(
+        200, json=load_fixture("order_without_sku.json")
+    )
     EXPECTED = Order(
         id=NO_SKU_ORDER_ID,
         status=OrderStatus.PAID,
@@ -137,7 +139,9 @@ async def test_get_order_when_order_is_not_paid_returns_null_date_closed(
 ):
     # 1. Arrange
     NOT_PAID_ORDER_ID = 2000006523484
-    meli_api.get(f"/orders/{NOT_PAID_ORDER_ID}").respond(200, json=load_fixture("order_not_paid.json"))
+    meli_api.get(f"/orders/{NOT_PAID_ORDER_ID}").respond(
+        200, json=load_fixture("order_not_paid.json")
+    )
     EXPECTED = Order(
         id=NOT_PAID_ORDER_ID,
         status=OrderStatus.CONFIRMED,
@@ -167,7 +171,9 @@ async def test_get_order_when_order_is_not_paid_returns_null_date_closed(
     assert result == EXPECTED
 
 
-async def test_get_order_when_api_returns_404_raises_not_found_error(adapter, meli_api: respx.MockRouter):
+async def test_get_order_when_api_returns_404_raises_not_found_error(
+    adapter, meli_api: respx.MockRouter
+):
     # 1. Arrange
     MISSING_ORDER_ID = 2000006599999
     meli_api.get(f"/orders/{MISSING_ORDER_ID}").respond(404, json={"message": "not_found"})

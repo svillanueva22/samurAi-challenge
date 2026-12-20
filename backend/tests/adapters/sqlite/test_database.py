@@ -27,7 +27,7 @@ def test_to_db_datetime_when_value_is_naive_raises_value_error():
     VALUE = datetime(2026, 10, 20, 8, 15)
 
     # 2. Act / 3. Assert
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="zona horaria"):
         to_db_datetime(VALUE)
 
 

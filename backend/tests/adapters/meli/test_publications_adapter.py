@@ -23,7 +23,9 @@ async def test_get_publication_when_publication_has_variations_returns_publicati
 ):
     # 1. Arrange
     PUBLICATION_ID = "MLA1100000001"
-    meli_api.get(f"/items/{PUBLICATION_ID}").respond(200, json=load_fixture("item_with_variations.json"))
+    meli_api.get(f"/items/{PUBLICATION_ID}").respond(
+        200, json=load_fixture("item_with_variations.json")
+    )
     EXPECTED = Publication(
         id=PUBLICATION_ID,
         title="Remera lisa algodón",
@@ -57,7 +59,9 @@ async def test_get_publication_when_publication_has_no_variations_returns_public
 ):
     # 1. Arrange
     PUBLICATION_ID = "MLA1100000004"
-    meli_api.get(f"/items/{PUBLICATION_ID}").respond(200, json=load_fixture("item_without_variations.json"))
+    meli_api.get(f"/items/{PUBLICATION_ID}").respond(
+        200, json=load_fixture("item_without_variations.json")
+    )
     EXPECTED = Publication(
         id=PUBLICATION_ID,
         title="Gorra trucker negra",
@@ -80,7 +84,9 @@ async def test_get_publication_when_publication_has_no_variations_returns_public
     assert result == EXPECTED
 
 
-async def test_get_publication_when_api_returns_404_raises_not_found_error(adapter, meli_api: respx.MockRouter):
+async def test_get_publication_when_api_returns_404_raises_not_found_error(
+    adapter, meli_api: respx.MockRouter
+):
     # 1. Arrange
     MISSING_PUBLICATION_ID = "MLA9999999999"
     meli_api.get(f"/items/{MISSING_PUBLICATION_ID}").respond(404)

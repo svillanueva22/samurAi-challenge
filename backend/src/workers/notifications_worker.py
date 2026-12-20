@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import logging
 from collections.abc import Awaitable, Callable
 
@@ -46,10 +47,8 @@ class NotificationsWorker:
             # A notification cancelled mid-processing stays in processing; its lease brings it back.
             logger.warning("El worker no terminó en %ss; se cancela", self._stop_timeout)
             self._task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._task
-            except asyncio.CancelledError:
-                pass
         self._task = None
         logger.info("Worker de notificaciones detenido")
 
@@ -67,7 +66,5 @@ class NotificationsWorker:
                 await self._wait_for_work()
 
     async def _wait_for_work(self) -> None:
-        try:
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(self._wake_event.wait(), timeout=self._poll_interval)
-        except TimeoutError:
-            pass

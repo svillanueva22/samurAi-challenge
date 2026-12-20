@@ -14,7 +14,7 @@ from src.domain.models.orders import (
     SyncResult,
     UpsertResult,
 )
-from src.domain.models.stock import MovementKind, StockMovement, StockOutcome
+from src.domain.models.stock import StockOutcome
 from src.domain.ports.marketplace_orders_port import MarketplaceOrdersPort
 from src.domain.ports.orders_port import OrdersPort
 from src.services.orders_service import OrdersService, required_dispatch_date
@@ -22,23 +22,33 @@ from src.services.stock_service import StockService
 from src.shared.exceptions import ConflictError, ExternalAPIError, NotFoundError
 
 ORDER_ID = 2000006523481
-NOW = datetime(2026, 10, 20, 12, 15, tzinfo=UTC)
+NOW = datetime(2026, 10, 20, 12, 15, tzinfo=UTC)  # 09:15 in Argentina
+EARLIER = datetime(2026, 10, 20, 11, 40, tzinfo=UTC)  # a write made before NOW
 DISPATCH_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
 FLEX_CUTOFF = time(14, 0)
 MELI_OFFSET = timezone(timedelta(hours=-4))  # the offset the marketplace sends, not Argentina's
+DISPATCH_DATE = date(2026, 10, 20)
 
 
-def make_order() -> Order:
+def make_order(
+    *,
+    status: OrderStatus = OrderStatus.PAID,
+    date_closed: datetime | None = NOW,
+    logistic_type: LogisticType | None = LogisticType.SELF_SERVICE,
+    dispatch_date: date | None = None,
+    dispatched_at: datetime | None = None,
+    dispatch_removed_at: datetime | None = None,
+) -> Order:
     return Order(
         id=ORDER_ID,
-        status=OrderStatus.PAID,
+        status=status,
         date_created=NOW,
-        date_closed=NOW,
+        date_closed=date_closed,
         last_updated=NOW,
         total_amount=Decimal("37000"),
         currency_id="ARS",
         shipping_id=44001,
-        logistic_type=LogisticType.SELF_SERVICE,
+        logistic_type=logistic_type,
         items=[
             OrderItem(
                 item_id="MLA1100000001",
@@ -49,6 +59,15 @@ def make_order() -> Order:
                 unit_price=Decimal("18500"),
             )
         ],
+        required_dispatch_date=dispatch_date,
+        dispatched_at=dispatched_at,
+        dispatch_removed_at=dispatch_removed_at,
+    )
+
+
+def make_outcome(stock_status: OrderStockStatus) -> StockOutcome:
+    return StockOutcome(
+        stock_status=stock_status, movements=[], paused_skus=[], reactivated_skus=[], alert=None
     )
 
 
@@ -60,8 +79,10 @@ def marketplace_orders_port() -> AsyncMock:
 @pytest.fixture
 def orders_port() -> AsyncMock:
     port = AsyncMock(spec=OrdersPort)
-    # The real port's set_sync_effects returns None.
+    # The real port's write methods return None.
     port.set_sync_effects.return_value = None
+    port.mark_dispatched.return_value = None
+    port.remove_from_dispatch.return_value = None
     return port
 
 
@@ -72,31 +93,34 @@ def stock_service() -> AsyncMock:
 
 @pytest.fixture
 def service(marketplace_orders_port, orders_port, stock_service) -> OrdersService:
-    return OrdersService(marketplace_orders_port, orders_port, stock_service)
+    return OrdersService(
+        marketplace_orders_port,
+        orders_port,
+        stock_service,
+        dispatch_timezone=DISPATCH_TIMEZONE,
+        flex_cutoff=FLEX_CUTOFF,
+        clock=lambda: NOW,
+    )
 
 
-async def test_sync_order_when_order_is_new_and_paid_returns_created_and_deducted(
+# --- sync_order ------------------------------------------------------------------------------
+
+
+async def test_sync_order_when_order_is_new_paid_and_deducted_returns_created_with_dispatch_date(
     service, marketplace_orders_port, orders_port, stock_service
 ):
     # 1. Arrange
-    marketplace_orders_port.get_order.return_value = make_order()
+    # Order 489: 13:05-04:00 is 14:05 in Argentina, after the cutoff. Read as -04:00 it would
+    # be the same day.
+    DATE_CLOSED = datetime(2026, 10, 20, 13, 5, tzinfo=MELI_OFFSET)
+    marketplace_orders_port.get_order.return_value = make_order(date_closed=DATE_CLOSED)
     orders_port.upsert.return_value = UpsertResult.CREATED
-    stock_service.apply_order.return_value = StockOutcome(
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.DEDUCTED)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.CREATED,
         stock_status=OrderStockStatus.DEDUCTED,
-        movements=[
-            StockMovement(
-                order_id=ORDER_ID,
-                sku="REM-NEG-M",
-                kind=MovementKind.SALE,
-                quantity=2,
-                created_at=NOW,
-            )
-        ],
-        paused_skus=[],
-        reactivated_skus=[],
-        alert=None,
+        required_dispatch_date=date(2026, 10, 21),
     )
-    EXPECTED = SyncResult(upsert=UpsertResult.CREATED, stock_status=OrderStockStatus.DEDUCTED)
 
     # 2. Act
     result = await service.sync_order(ORDER_ID)
@@ -105,13 +129,137 @@ async def test_sync_order_when_order_is_new_and_paid_returns_created_and_deducte
     assert result == EXPECTED
 
 
-async def test_sync_order_when_stored_version_is_newer_returns_skipped_without_stock_status(
+async def test_sync_order_when_paid_order_is_untracked_returns_dispatch_date(
+    service, marketplace_orders_port, orders_port, stock_service
+):
+    # 1. Arrange
+    marketplace_orders_port.get_order.return_value = make_order()
+    orders_port.upsert.return_value = UpsertResult.CREATED
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.UNTRACKED)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.CREATED,
+        stock_status=OrderStockStatus.UNTRACKED,
+        required_dispatch_date=DISPATCH_DATE,
+    )
+
+    # 2. Act
+    result = await service.sync_order(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_sync_order_when_paid_order_is_counted_in_snapshot_returns_dispatch_date(
+    service, marketplace_orders_port, orders_port, stock_service
+):
+    # 1. Arrange
+    marketplace_orders_port.get_order.return_value = make_order()
+    orders_port.upsert.return_value = UpsertResult.CREATED
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.COUNTED_IN_SNAPSHOT)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.CREATED,
+        stock_status=OrderStockStatus.COUNTED_IN_SNAPSHOT,
+        required_dispatch_date=DISPATCH_DATE,
+    )
+
+    # 2. Act
+    result = await service.sync_order(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_sync_order_when_paid_order_has_insufficient_stock_returns_no_dispatch_date(
+    service, marketplace_orders_port, orders_port, stock_service
+):
+    # 1. Arrange
+    marketplace_orders_port.get_order.return_value = make_order()
+    orders_port.upsert.return_value = UpsertResult.CREATED
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.INSUFFICIENT)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.CREATED,
+        stock_status=OrderStockStatus.INSUFFICIENT,
+        required_dispatch_date=None,
+    )
+
+    # 2. Act
+    result = await service.sync_order(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_sync_order_when_order_is_cancelled_returns_no_dispatch_date(
+    service, marketplace_orders_port, orders_port, stock_service
+):
+    # 1. Arrange
+    marketplace_orders_port.get_order.return_value = make_order(status=OrderStatus.CANCELLED)
+    orders_port.upsert.return_value = UpsertResult.UPDATED
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.RETURNED)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.UPDATED,
+        stock_status=OrderStockStatus.RETURNED,
+        required_dispatch_date=None,
+    )
+
+    # 2. Act
+    result = await service.sync_order(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_sync_order_when_paid_order_is_fulfillment_returns_no_dispatch_date(
+    service, marketplace_orders_port, orders_port, stock_service
+):
+    # 1. Arrange
+    marketplace_orders_port.get_order.return_value = make_order(
+        logistic_type=LogisticType.FULFILLMENT
+    )
+    orders_port.upsert.return_value = UpsertResult.CREATED
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.FULFILLMENT)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.CREATED,
+        stock_status=OrderStockStatus.FULFILLMENT,
+        required_dispatch_date=None,
+    )
+
+    # 2. Act
+    result = await service.sync_order(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_sync_order_when_paid_order_has_no_date_closed_returns_no_dispatch_date(
+    service, marketplace_orders_port, orders_port, stock_service
+):
+    # 1. Arrange
+    marketplace_orders_port.get_order.return_value = make_order(date_closed=None)
+    orders_port.upsert.return_value = UpsertResult.CREATED
+    stock_service.apply_order.return_value = make_outcome(OrderStockStatus.DEDUCTED)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.CREATED,
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=None,
+    )
+
+    # 2. Act
+    result = await service.sync_order(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_sync_order_when_stored_version_is_newer_returns_skipped_without_stock_status_or_dispatch_date(
     service, marketplace_orders_port, orders_port
 ):
     # 1. Arrange
     marketplace_orders_port.get_order.return_value = make_order()
     orders_port.upsert.return_value = UpsertResult.SKIPPED
-    EXPECTED = SyncResult(upsert=UpsertResult.SKIPPED, stock_status=None)
+    EXPECTED = SyncResult(
+        upsert=UpsertResult.SKIPPED, stock_status=None, required_dispatch_date=None
+    )
 
     # 2. Act
     result = await service.sync_order(ORDER_ID)
@@ -154,6 +302,211 @@ async def test_sync_order_when_stock_changes_on_every_attempt_raises_conflict_er
     with pytest.raises(ConflictError):
         await service.sync_order(ORDER_ID)
 
+
+# --- mark_dispatched -------------------------------------------------------------------------
+
+
+async def test_mark_dispatched_when_order_is_in_queue_returns_order_dispatched_now(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(dispatch_date=DISPATCH_DATE)
+    EXPECTED = make_order(dispatch_date=DISPATCH_DATE, dispatched_at=NOW)
+
+    # 2. Act
+    result = await service.mark_dispatched(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_mark_dispatched_when_order_is_already_dispatched_returns_it_unchanged(
+    service, orders_port
+):
+    # 1. Arrange
+    DISPATCHED = make_order(dispatch_date=DISPATCH_DATE, dispatched_at=EARLIER)
+    orders_port.get_order.return_value = DISPATCHED
+
+    # 2. Act
+    result = await service.mark_dispatched(ORDER_ID)
+
+    # 3. Assert
+    assert result == DISPATCHED
+
+
+async def test_mark_dispatched_when_order_was_removed_from_queue_raises_conflict_error(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(
+        dispatch_date=DISPATCH_DATE, dispatch_removed_at=EARLIER
+    )
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ConflictError):
+        await service.mark_dispatched(ORDER_ID)
+
+
+async def test_mark_dispatched_when_order_is_cancelled_raises_conflict_error(service, orders_port):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(
+        status=OrderStatus.CANCELLED, dispatch_date=DISPATCH_DATE
+    )
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ConflictError):
+        await service.mark_dispatched(ORDER_ID)
+
+
+async def test_mark_dispatched_when_order_never_entered_queue_raises_not_found_error(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(dispatch_date=None)
+
+    # 2. Act / 3. Assert
+    with pytest.raises(NotFoundError):
+        await service.mark_dispatched(ORDER_ID)
+
+
+async def test_mark_dispatched_when_order_does_not_exist_raises_not_found_error(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.side_effect = NotFoundError("[NOT_FOUND]")
+
+    # 2. Act / 3. Assert
+    with pytest.raises(NotFoundError):
+        await service.mark_dispatched(ORDER_ID)
+
+
+async def test_mark_dispatched_when_order_is_dispatched_concurrently_returns_dispatched_order(
+    service, orders_port
+):
+    # 1. Arrange
+    DISPATCHED = make_order(dispatch_date=DISPATCH_DATE, dispatched_at=EARLIER)
+    orders_port.get_order.side_effect = [make_order(dispatch_date=DISPATCH_DATE), DISPATCHED]
+    orders_port.mark_dispatched.side_effect = ConflictError("[LEFT_QUEUE]")
+
+    # 2. Act
+    result = await service.mark_dispatched(ORDER_ID)
+
+    # 3. Assert
+    assert result == DISPATCHED
+
+
+async def test_mark_dispatched_when_write_conflicts_twice_raises_conflict_error(
+    service, orders_port
+):
+    # 1. Arrange
+    IN_QUEUE = make_order(dispatch_date=DISPATCH_DATE)
+    orders_port.get_order.side_effect = [IN_QUEUE, IN_QUEUE]
+    orders_port.mark_dispatched.side_effect = [
+        ConflictError("[LEFT_QUEUE]"),
+        ConflictError("[LEFT_QUEUE]"),
+    ]
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ConflictError):
+        await service.mark_dispatched(ORDER_ID)
+
+
+# --- remove_from_dispatch --------------------------------------------------------------------
+
+
+async def test_remove_from_dispatch_when_order_is_in_queue_returns_order_removed_now(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(dispatch_date=DISPATCH_DATE)
+    EXPECTED = make_order(dispatch_date=DISPATCH_DATE, dispatch_removed_at=NOW)
+
+    # 2. Act
+    result = await service.remove_from_dispatch(ORDER_ID)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_remove_from_dispatch_when_order_was_already_removed_returns_it_unchanged(
+    service, orders_port
+):
+    # 1. Arrange
+    REMOVED = make_order(dispatch_date=DISPATCH_DATE, dispatch_removed_at=EARLIER)
+    orders_port.get_order.return_value = REMOVED
+
+    # 2. Act
+    result = await service.remove_from_dispatch(ORDER_ID)
+
+    # 3. Assert
+    assert result == REMOVED
+
+
+async def test_remove_from_dispatch_when_order_is_cancelled_returns_it_unchanged(
+    service, orders_port
+):
+    # 1. Arrange
+    CANCELLED = make_order(status=OrderStatus.CANCELLED, dispatch_date=DISPATCH_DATE)
+    orders_port.get_order.return_value = CANCELLED
+
+    # 2. Act
+    result = await service.remove_from_dispatch(ORDER_ID)
+
+    # 3. Assert
+    assert result == CANCELLED
+
+
+async def test_remove_from_dispatch_when_order_is_dispatched_raises_conflict_error(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(
+        dispatch_date=DISPATCH_DATE, dispatched_at=EARLIER
+    )
+
+    # 2. Act / 3. Assert
+    with pytest.raises(ConflictError):
+        await service.remove_from_dispatch(ORDER_ID)
+
+
+async def test_remove_from_dispatch_when_order_never_entered_queue_raises_not_found_error(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.return_value = make_order(dispatch_date=None)
+
+    # 2. Act / 3. Assert
+    with pytest.raises(NotFoundError):
+        await service.remove_from_dispatch(ORDER_ID)
+
+
+async def test_remove_from_dispatch_when_order_does_not_exist_raises_not_found_error(
+    service, orders_port
+):
+    # 1. Arrange
+    orders_port.get_order.side_effect = NotFoundError("[NOT_FOUND]")
+
+    # 2. Act / 3. Assert
+    with pytest.raises(NotFoundError):
+        await service.remove_from_dispatch(ORDER_ID)
+
+
+async def test_remove_from_dispatch_when_order_is_cancelled_concurrently_returns_cancelled_order(
+    service, orders_port
+):
+    # 1. Arrange
+    CANCELLED = make_order(status=OrderStatus.CANCELLED, dispatch_date=DISPATCH_DATE)
+    orders_port.get_order.side_effect = [make_order(dispatch_date=DISPATCH_DATE), CANCELLED]
+    orders_port.remove_from_dispatch.side_effect = ConflictError("[LEFT_QUEUE]")
+
+    # 2. Act
+    result = await service.remove_from_dispatch(ORDER_ID)
+
+    # 3. Assert
+    assert result == CANCELLED
+
+
+# --- required_dispatch_date ------------------------------------------------------------------
 
 
 def test_required_dispatch_date_when_self_service_before_cutoff_returns_same_day():
@@ -286,7 +639,7 @@ def test_required_dispatch_date_when_date_closed_is_naive_raises_value_error():
     DATE_CLOSED = datetime(2026, 10, 20, 9, 0)
 
     # 2. Act / 3. Assert
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="zona horaria"):
         required_dispatch_date(
             LogisticType.SELF_SERVICE, DATE_CLOSED, DISPATCH_TIMEZONE, FLEX_CUTOFF
         )

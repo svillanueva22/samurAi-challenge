@@ -64,8 +64,6 @@ def count_rows(db: sqlite3.Connection, table: str) -> int:
     return db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
-def count_rows_where(
-    db: sqlite3.Connection, table: str, condition: str, params: tuple = ()
-) -> int:
+def count_rows_where(db: sqlite3.Connection, table: str, condition: str, params: tuple = ()) -> int:
     """Para columnas que pueden ser NULL usar `columna IS ?` en lugar de `= ?`."""
     return db.execute(f"SELECT COUNT(*) FROM {table} WHERE {condition}", params).fetchone()[0]
