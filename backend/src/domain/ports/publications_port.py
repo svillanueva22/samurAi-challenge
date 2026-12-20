@@ -19,6 +19,13 @@ class PublicationsPort(ABC):
         """Las publicaciones con alguna variación de ese SKU, con todas sus variaciones."""
 
     @abstractmethod
+    async def find_by_skus(self, skus: list[str]) -> list[Publication]:
+        """Las publicaciones con alguna variación de esos SKUs, por `id`, con todas sus variaciones.
+
+        Cada publicación aparece una sola vez aunque venda varios de esos SKUs.
+        """
+
+    @abstractmethod
     async def update_statuses(self, publications: list[Publication]) -> None:
         """Actualiza el status y el `paused_reason` de cada publicación y de sus variaciones."""
 

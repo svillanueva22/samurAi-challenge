@@ -24,6 +24,10 @@ class OrdersPort(ABC):
         """
 
     @abstractmethod
+    async def find_orders(self, order_ids: list[int]) -> dict[int, Order]:
+        """Las órdenes que existen, con sus ítems, por id. Los ids inexistentes no aparecen."""
+
+    @abstractmethod
     async def get_order(self, order_id: int) -> Order:
         """La orden con sus ítems y sus campos de despacho. Lanza `NotFoundError` si no existe."""
 
@@ -43,6 +47,13 @@ class OrdersPort(ABC):
         """La primera orden de la cola de despacho, con sus ítems, sin sacarla de la cola.
 
         Orden: `required_dispatch_date`, `date_closed` y `id`. `None` si la cola está vacía.
+        """
+
+    @abstractmethod
+    async def list_dispatch_queue(self, page: int, page_size: int) -> Page[Order]:
+        """La cola de despacho completa, con sus ítems, en el mismo orden que `next_dispatch`.
+
+        Una `page` fuera de rango se ajusta a la última.
         """
 
     @abstractmethod

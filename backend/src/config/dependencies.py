@@ -59,6 +59,7 @@ def build_orders_service(
         MeliOrdersAdapter(http),
         SqliteOrdersAdapter(db),
         build_stock_service(db, settings),
+        build_alerts_service(db),
         dispatch_timezone=ZoneInfo(settings.dispatch_timezone),
         flex_cutoff=settings.flex_cutoff,
         clock=utc_now,

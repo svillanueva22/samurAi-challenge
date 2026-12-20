@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from src.domain.models.publications import (
+    Listing,
     PauseReason,
     Publication,
     PublicationStatus,
@@ -26,7 +27,11 @@ PAUSED_WITHOUT_REASON = (VariationStatus.PAUSED, None)
 def make_variation(variation_id: int | None, sku: str | None, state: tuple = ACTIVE) -> Variation:
     status, reason = state
     return Variation(
-        marketplace_variation_id=variation_id, sku=sku, status=status, paused_reason=reason
+        marketplace_variation_id=variation_id,
+        sku=sku,
+        label=None,
+        status=status,
+        paused_reason=reason,
     )
 
 
@@ -438,3 +443,113 @@ async def test_reactivate_sku_when_variation_is_paused_without_reason_returns_em
 
     # 3. Assert
     assert result == []
+
+
+# --- find_listings -------------------------------------------------------------------------
+
+
+def make_listing(
+    publication_id: str,
+    variation_id: int | None,
+    status: PublicationStatus,
+    label: str | None = None,
+) -> Listing:
+    return Listing(
+        publication_id=publication_id,
+        variation_id=variation_id,
+        title="[TITLE]",
+        variation_label=label,
+        status=status,
+    )
+
+
+async def test_find_listings_when_variation_is_paused_in_an_active_publication_returns_the_variation_status(
+    service, publications_port
+):
+    # 1. Arrange
+    SKUS = [SKU, OTHER_SKU]
+    publications_port.find_by_skus.return_value = [
+        make_publication(
+            [
+                Variation(
+                    marketplace_variation_id=555001,
+                    sku=SKU,
+                    label="[BLANCO / 42]",
+                    status=VariationStatus.PAUSED,
+                    paused_reason=PauseReason.OUT_OF_STOCK,
+                ),
+                Variation(
+                    marketplace_variation_id=555002,
+                    sku=OTHER_SKU,
+                    label="[BLANCO / 43]",
+                    status=VariationStatus.ACTIVE,
+                    paused_reason=None,
+                ),
+            ],
+            publication_id=OTHER_PUBLICATION_ID,
+        )
+    ]
+    EXPECTED = {
+        SKU: [
+            make_listing(OTHER_PUBLICATION_ID, 555001, PublicationStatus.PAUSED, "[BLANCO / 42]")
+        ],
+        OTHER_SKU: [
+            make_listing(OTHER_PUBLICATION_ID, 555002, PublicationStatus.ACTIVE, "[BLANCO / 43]")
+        ],
+    }
+
+    # 2. Act
+    result = await service.find_listings(SKUS)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_find_listings_when_publication_is_not_active_returns_the_publication_status(
+    service, publications_port
+):
+    # 1. Arrange
+    # 07-like: the marketplace paused the publication (no reason of ours) while its variation
+    # stays active; and a closed one. Neither sells, whatever the variation says.
+    SKUS = [SKU]
+    publications_port.find_by_skus.return_value = [
+        make_publication(
+            [make_variation(None, SKU)],
+            status=PublicationStatus.PAUSED,
+            publication_id=OTHER_PUBLICATION_ID,
+        ),
+        make_publication([make_variation(None, SKU)], status=PublicationStatus.CLOSED),
+    ]
+    EXPECTED = {
+        SKU: [
+            make_listing(OTHER_PUBLICATION_ID, None, PublicationStatus.PAUSED),
+            make_listing(PUBLICATION_ID, None, PublicationStatus.CLOSED),
+        ]
+    }
+
+    # 2. Act
+    result = await service.find_listings(SKUS)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_find_listings_when_sku_has_no_publications_returns_it_with_empty_list(
+    service, publications_port
+):
+    # 1. Arrange
+    SKUS = [SKU, OTHER_SKU]
+    # The publication sells SKU and an untracked variation; OTHER_SKU is sold nowhere.
+    publications_port.find_by_skus.return_value = [
+        make_publication([make_variation(111, SKU), make_variation(222, None)])
+    ]
+    EXPECTED = {
+        SKU: [make_listing(PUBLICATION_ID, 111, PublicationStatus.ACTIVE)],
+        OTHER_SKU: [],
+    }
+
+    # 2. Act
+    result = await service.find_listings(SKUS)
+
+    # 3. Assert
+    assert result == EXPECTED

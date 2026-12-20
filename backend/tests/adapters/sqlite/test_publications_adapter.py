@@ -33,10 +33,13 @@ def _variation(
     sku: str | None,
     status: VariationStatus = ACTIVE,
     paused_reason: PauseReason | None = None,
+    *,
+    label: str | None = None,
 ) -> Variation:
     return Variation(
         marketplace_variation_id=marketplace_variation_id,
         sku=sku,
+        label=label,
         status=status,
         paused_reason=paused_reason,
     )
@@ -61,7 +64,10 @@ DATASET = {
         "[REMERA]",
         PublicationStatus.ACTIVE,
         None,
-        [_variation(111001, "REM-NEG-M"), _variation(111002, "REM-NEG-L")],
+        [
+            _variation(111001, "REM-NEG-M", label="[NEGRO / M]"),
+            _variation(111002, "REM-NEG-L", label="[NEGRO / L]"),
+        ],
     ),
     "MLA1100000002": _publication(
         "MLA1100000002",
@@ -82,7 +88,10 @@ DATASET = {
         "[ZAPATILLA]",
         PublicationStatus.ACTIVE,
         None,
-        [_variation(555001, "ZAP-42", PAUSED, OUT_OF_STOCK), _variation(555002, "ZAP-43")],
+        [
+            _variation(555001, "ZAP-42", PAUSED, OUT_OF_STOCK, label="[BLANCO / 42]"),
+            _variation(555002, "ZAP-43", label="[BLANCO / 43]"),
+        ],
     ),
     "MLA1100000006": _publication(
         "MLA1100000006",
@@ -132,7 +141,10 @@ async def test_create_publications_when_publications_are_new_stores_them_with_th
             "[NEW_PUBLICATION]",
             PublicationStatus.PAUSED,
             OUT_OF_STOCK,
-            [_variation(901001, "REM-NEG-L"), _variation(901002, "GOR-001", PAUSED, OUT_OF_STOCK)],
+            [
+                _variation(901001, "REM-NEG-L", label="[NEW_LABEL]"),
+                _variation(901002, "GOR-001", PAUSED, OUT_OF_STOCK),
+            ],
         ),
         # Without variations in the marketplace: the synthetic variation has a NULL id.
         _publication(
@@ -188,9 +200,9 @@ async def test_create_publications_when_publications_are_new_stores_them_with_th
         count_rows_where(
             db,
             VARIATIONS_TABLE,
-            "publication_id = ? AND marketplace_variation_id = ? AND product_id = ? AND status = ?"
-            " AND paused_reason IS NULL",
-            ("MLA1999999991", 901001, REM_NEG_L_ID, "active"),
+            "publication_id = ? AND marketplace_variation_id = ? AND product_id = ? AND label = ?"
+            " AND status = ? AND paused_reason IS NULL",
+            ("MLA1999999991", 901001, REM_NEG_L_ID, "[NEW_LABEL]", "active"),
         )
         == 1
     )
@@ -198,8 +210,8 @@ async def test_create_publications_when_publications_are_new_stores_them_with_th
         count_rows_where(
             db,
             VARIATIONS_TABLE,
-            "publication_id = ? AND marketplace_variation_id = ? AND product_id = ? AND status = ?"
-            " AND paused_reason = ?",
+            "publication_id = ? AND marketplace_variation_id = ? AND product_id = ?"
+            " AND label IS NULL AND status = ? AND paused_reason = ?",
             ("MLA1999999991", 901002, GOR_001_ID, "paused", "out_of_stock"),
         )
         == 1
@@ -208,8 +220,8 @@ async def test_create_publications_when_publications_are_new_stores_them_with_th
         count_rows_where(
             db,
             VARIATIONS_TABLE,
-            "publication_id = ? AND marketplace_variation_id IS NULL AND product_id = ? AND status = ?"
-            " AND paused_reason IS NULL",
+            "publication_id = ? AND marketplace_variation_id IS NULL AND product_id = ?"
+            " AND label IS NULL AND status = ? AND paused_reason IS NULL",
             ("MLA1999999992", GOR_001_ID, "active"),
         )
         == 1
@@ -218,8 +230,8 @@ async def test_create_publications_when_publications_are_new_stores_them_with_th
         count_rows_where(
             db,
             VARIATIONS_TABLE,
-            "publication_id = ? AND marketplace_variation_id IS NULL AND product_id IS NULL AND status = ?"
-            " AND paused_reason IS NULL",
+            "publication_id = ? AND marketplace_variation_id IS NULL AND product_id IS NULL"
+            " AND label IS NULL AND status = ? AND paused_reason IS NULL",
             ("MLA1999999993", "active"),
         )
         == 1
@@ -292,6 +304,53 @@ async def test_find_by_sku_when_sku_has_no_publications_returns_empty_list(adapt
 
     # 2. Act
     result = await adapter.find_by_sku(UNKNOWN_SKU)
+
+    # 3. Assert
+    assert result == []
+
+
+# --- find_by_skus ----------------------------------------------------------------
+
+
+async def test_find_by_skus_when_skus_share_publications_returns_each_publication_once_by_id(
+    adapter,
+):
+    # 1. Arrange
+    # 01 sells both REM-NEG-M and REM-NEG-L and 02 shares REM-NEG-M with 01; 06 shares ZAP-42
+    # with 05. Each publication comes once, with all its variations.
+    SKUS = ["ZAP-42", "REM-NEG-L", "REM-NEG-M"]
+    EXPECTED = [
+        DATASET["MLA1100000001"],
+        DATASET["MLA1100000002"],
+        DATASET["MLA1100000005"],
+        DATASET["MLA1100000006"],
+    ]
+
+    # 2. Act
+    result = await adapter.find_by_skus(SKUS)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_find_by_skus_when_no_sku_has_publications_returns_empty_list(adapter):
+    # 1. Arrange
+    # ACC-001 exists but no publication sells it.
+    SKUS = ["ACC-001", "[UNKNOWN_SKU]"]
+
+    # 2. Act
+    result = await adapter.find_by_skus(SKUS)
+
+    # 3. Assert
+    assert result == []
+
+
+async def test_find_by_skus_when_no_skus_are_given_returns_empty_list(adapter):
+    # 1. Arrange
+    SKUS: list[str] = []
+
+    # 2. Act
+    result = await adapter.find_by_skus(SKUS)
 
     # 3. Assert
     assert result == []

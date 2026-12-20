@@ -11,10 +11,13 @@ from src.shared.exceptions import InvalidExternalResponseError, NotFoundError
 from tests.adapters.files.conftest import FIXTURES_DIR
 
 
-def make_variation(sku: str | None, marketplace_variation_id: int | None = None) -> Variation:
+def make_variation(
+    sku: str | None, marketplace_variation_id: int | None = None, label: str | None = None
+) -> Variation:
     return Variation(
         marketplace_variation_id=marketplace_variation_id,
         sku=sku,
+        label=label,
         status=VariationStatus.ACTIVE,
         paused_reason=None,
     )
@@ -34,7 +37,10 @@ CATALOG = [
     make_publication(
         "MLA1100000001",
         "Remera lisa algodón",
-        [make_variation("REM-NEG-M", 111001), make_variation("REM-NEG-L", 111002)],
+        [
+            make_variation("REM-NEG-M", 111001, "Negro / M"),
+            make_variation("REM-NEG-L", 111002, "Negro / L"),
+        ],
     ),
     make_publication(
         "MLA1100000002", "Remera negra talle M - Envío gratis", [make_variation("REM-NEG-M")]
@@ -42,18 +48,24 @@ CATALOG = [
     make_publication(
         "MLA1100000003",
         "Remera negra premium",
-        [make_variation("REM-NEG-M", 333001), make_variation("REM-NEG-L", 333002)],
+        [
+            make_variation("REM-NEG-M", 333001, "Negro / M"),
+            make_variation("REM-NEG-L", 333002, "Negro / L"),
+        ],
     ),
     make_publication("MLA1100000004", "Gorra trucker negra", [make_variation("GOR-001")]),
     make_publication(
         "MLA1100000005",
         "Zapatillas urbanas",
-        [make_variation("ZAP-42", 555001), make_variation("ZAP-43", 555002)],
+        [
+            make_variation("ZAP-42", 555001, "Blanco / 42"),
+            make_variation("ZAP-43", 555002, "Blanco / 43"),
+        ],
     ),
     make_publication(
         "MLA1100000006",
         "Zapatillas urbanas - 6 cuotas sin interés",
-        [make_variation("ZAP-42", 666001)],
+        [make_variation("ZAP-42", 666001, "Blanco / 42")],
     ),
     make_publication("MLA1100000007", "Botella térmica 500ml acero", [make_variation("BOT-500")]),
     make_publication("MLA1100000008", "Llavero de regalo", [make_variation(None)]),

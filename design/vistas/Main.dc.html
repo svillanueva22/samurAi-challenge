@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Cola de despacho</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="../estilos/bundle.css">
+<link rel="stylesheet" href="../estilos/panel.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Inter";src:url("../assets/Inter-Variable.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Manrope";src:url("../assets/Manrope-Variable.woff2") format("woff2");font-weight:200 800}
+body{margin:0}
+</style>
+</helmet>
+<div class="app">
+<div class="app__in">
+<header class="sa-nav">
+<a class="sa-nav__logo" href="Main.dc.html"><img src="../assets/samurai-logo-fondo-claro.png" alt="SamurAI"></a>
+<nav aria-label="Secciones" style="flex: 1 1 auto">
+<a href="Main.dc.html" aria-current="page">Cola <span class="count">{{total}}</span></a>
+<a href="Stock.dc.html">Stock</a>
+<a href="Ordenes.dc.html">Órdenes</a>
+<a href="Alertas.dc.html">Alertas <span class="count count--bad">2</span></a>
+</nav>
+
+</header>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 24px 0 8px">
+<h1>{{titulo}}</h1>
+<p role="status" style="font-size: 18px; line-height: 28px">{{bajada}}</p>
+</div>
+
+<sc-if value="{{conPedidos}}" hint-placeholder-val="{{true}}">
+<section class="sa-window" aria-label="Próxima a preparar">
+<div class="sa-window__bar"><i></i><i></i><i></i><b>Próxima a preparar</b></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; padding: 24px 28px 28px">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<h2 style="font-variant-numeric: tabular-nums">{{prox.id}}</h2>
+<span class="sa-status sa-status--neutral">{{prox.envio}}</span>
+<span class="{{prox.tono}}">{{prox.limite}}</span>
+</div>
+<ul style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{prox.items}}" as="it" hint-placeholder-count="1">
+<li style="display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 12px; background: var(--window-row)">
+<span style="min-width: 44px; font: 600 26px/32px var(--font-display); letter-spacing: -0.025em">{{it.q}} ×</span>
+<span><b style="display: block; font-weight: 600">{{it.n}}</b><span style="font-size: 13px; line-height: 18px; color: var(--window-ink-muted)">SKU {{it.sku}}</span></span>
+</li>
+</sc-for>
+</ul>
+</div>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px">
+<p style="font-size: 14px; line-height: 20px; color: var(--window-ink-muted)">Pagada el {{prox.pago}}</p>
+<button type="button" class="sa-btn sa-btn--deep sa-btn--md" onClick="{{prox.despachar}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Marcar como despachada</button>
+</div>
+</div>
+</section>
+
+<sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+<section class="sa-window" aria-label="{{g.nombre}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 20px 28px 12px">
+<h2>{{g.nombre}}</h2>
+<span style="flex: 1 1 auto; color: var(--window-ink-muted)">{{g.dia}}</span>
+<span class="{{g.tono}}">{{g.cuenta}}</span>
+</div>
+<div class="scroll">
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 7%">Turno</th>
+<th scope="col" style="width: 18%">Orden</th>
+<th scope="col" style="width: 28%">Qué preparar</th>
+<th scope="col" style="width: 13%">Envío</th>
+<th scope="col" style="width: 11%">Pagada</th>
+<th scope="col" style="width: 23%">Acciones</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{g.filas}}" as="o" hint-placeholder-count="2">
+<tr>
+<td>{{o.turno}}</td>
+<th scope="row">{{o.id}}</th>
+<td><sc-for list="{{o.items}}" as="it" hint-placeholder-count="1"><div>{{it.q}} × {{it.n}}<small>{{it.sku}}</small></div></sc-for></td>
+<td>{{o.envio}}</td>
+<td>{{o.pago}}</td>
+<td>
+<sc-if value="{{o.normal}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; gap: 8px">
+<button type="button" class="sa-btn sa-btn--sm line" onClick="{{o.despachar}}">Despachada</button>
+<button type="button" class="sa-iconbtn sa-iconbtn--square" aria-label="{{o.sacarLabel}}" title="Sacar de la cola" onClick="{{o.pedirSacar}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+</sc-if>
+<sc-if value="{{o.confirmando}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; gap: 8px">
+<button type="button" class="sa-btn sa-btn--sm sa-btn--deep" onClick="{{o.sacar}}">Sí, sacar</button>
+<button type="button" class="sa-btn sa-btn--sm line" onClick="{{o.cancelar}}">Dejarla</button>
+</div>
+</sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{vacia}}" hint-placeholder-val="{{false}}">
+<section class="sa-window" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 40px 28px">
+<h2>No hay nada para preparar</h2>
+<p style="max-width: 560px; color: var(--window-ink-soft)">Cuando entre una orden paga con Flex, Colecta o Punto de despacho, aparece acá con su fecha límite.</p>
+<a class="sa-btn sa-btn--sm sa-btn--deep" href="Ordenes.dc.html">Ver todas las órdenes</a>
+</section>
+</sc-if>
+
+<sc-if value="{{cargando}}" hint-placeholder-val="{{false}}">
+<section class="sa-window" aria-busy="true" style="display: flex; flex-direction: column; gap: 12px; padding: 28px">
+<div style="width: 40%; height: 28px; border-radius: 6px; background: var(--window-neutral)"></div>
+<div style="height: 56px; border-radius: 12px; background: var(--window-row)"></div>
+<div style="height: 56px; border-radius: 12px; background: var(--window-row)"></div>
+<div style="height: 56px; border-radius: 12px; background: var(--window-row)"></div>
+</section>
+</sc-if>
+
+<sc-if value="{{error}}" hint-placeholder-val="{{false}}">
+<section class="sa-window" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 40px 28px">
+<span class="sa-status sa-status--danger">Sin conexión</span>
+<h2>El servicio no responde</h2>
+<p style="max-width: 560px; color: var(--window-ink-soft)">No pudimos traer la cola. Fijate que el servicio esté levantado y probá otra vez.</p>
+<button type="button" class="sa-btn sa-btn--sm sa-btn--deep" onClick="{{reintentar}}">Reintentar</button>
+</section>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vista":{"editor":"enum","options":["Con pedidos","Vacía","Cargando","Error"],"default":"Con pedidos","section":"Estado de la pantalla"},"$preview":{"width":1280,"height":1520}}'>
+const IT = {
+  moc: { n: 'Mochila urbana gris', sku: 'MOC-URB-GRI' },
+  bot: { n: 'Botella térmica 750 ml', sku: 'BOT-ACE-750' },
+  rnl: { n: 'Remera básica negra L', sku: 'REM-BAS-NEG-L' },
+  rbm: { n: 'Remera básica blanca M', sku: 'REM-BAS-BLA-M' }
+};
+const it = (k, q) => ({ ...IT[k], q });
+/* Orden y fecha límite llegan resueltos por el servicio: el front solo agrupa y muestra. */
+const COLA = [
+  { id: '2000006523470', due: 'atrasadas', envio: 'Colecta', pago: '18/10, 19:40', items: [it('moc', 1)] },
+  { id: '2000006523472', due: 'hoy', envio: 'Colecta', pago: '19/10, 09:15', items: [it('bot', 1)] },
+  { id: '2000006523474', due: 'hoy', envio: 'Flex', pago: '19/10, 16:20', items: [it('rnl', 1), it('rbm', 1)] },
+  { id: '2000006523476', due: 'hoy', envio: 'Punto de despacho', pago: '19/10, 18:05', items: [it('rnl', 3)] },
+  { id: '2000006523481', due: 'hoy', envio: 'Flex', pago: '20/10, 10:02', items: [it('bot', 2)] },
+  { id: '2000006523485', due: 'manana', envio: 'Colecta', pago: '20/10, 11:30', items: [it('moc', 1)] },
+  { id: '2000006523488', due: 'manana', envio: 'Punto de despacho', pago: '20/10, 12:10', items: [it('bot', 1)] },
+  { id: '2000006523493', due: 'manana', envio: 'Flex', pago: '20/10, 14:25', items: [it('rbm', 2)] }
+];
+const GRUPOS = [
+  { due: 'atrasadas', nombre: 'Atrasadas', dia: 'Tenían que salir el lunes 19 de octubre', limite: 'Atrasada', tono: 'sa-status sa-status--danger' },
+  { due: 'hoy', nombre: 'Salen hoy', dia: 'Martes 20 de octubre', limite: 'Sale hoy', tono: 'sa-status sa-status--warning' },
+  { due: 'manana', nombre: 'Salen mañana', dia: 'Miércoles 21 de octubre', limite: 'Sale mañana', tono: 'sa-status sa-status--neutral' }
+];
+class Component extends DCLogic {
+  state = { fuera: [], confirma: null, aviso: null, reintento: false };
+  quitar(id, texto) {
+    this.setState((s) => ({ fuera: [...s.fuera, id], confirma: null, aviso: `Orden ${id} ${texto}` }));
+  }
+  renderVals() {
+    const { fuera, confirma, aviso, reintento } = this.state;
+    let vista = this.props.vista ?? 'Con pedidos';
+    if (vista === 'Error' && reintento) vista = 'Con pedidos';
+    const cola = vista === 'Con pedidos' ? COLA.filter((o) => !fuera.includes(o.id)) : [];
+    const filas = cola.map((o, i) => ({
+      ...o,
+      turno: i + 1,
+      normal: confirma !== o.id,
+      confirmando: confirma === o.id,
+      sacarLabel: `Sacar la orden ${o.id} de la cola`,
+      despachar: () => this.quitar(o.id, 'despachada.'),
+      pedirSacar: () => this.setState({ confirma: o.id }),
+      cancelar: () => this.setState({ confirma: null }),
+      sacar: () => this.quitar(o.id, 'fuera de la cola.')
+    }));
+    const grupos = GRUPOS.map((g) => {
+      const f = filas.filter((o) => o.due === g.due);
+      return { ...g, filas: f, cuenta: f.length === 1 ? '1 orden' : `${f.length} órdenes` };
+    }).filter((g) => g.filas.length);
+    const n = filas.length;
+    const tarde = filas.filter((o) => o.due === 'atrasadas').length;
+    const hoy = filas.filter((o) => o.due === 'hoy').length;
+    const g0 = n ? GRUPOS.find((g) => g.due === filas[0].due) : null;
+    const resumen = tarde
+      ? `${tarde === 1 ? 'Una ya tendría que haber salido' : `${tarde} ya tendrían que haber salido`} y ${hoy} ${hoy === 1 ? 'sale' : 'salen'} hoy.`
+      : hoy ? `${hoy} ${hoy === 1 ? 'sale' : 'salen'} hoy.` : 'Hoy no te queda nada por despachar.';
+    const cargando = vista === 'Cargando', error = vista === 'Error';
+    const vacia = !cargando && !error && n === 0;
+    return {
+      total: cargando || error ? '–' : n,
+      titulo: cargando ? 'Trayendo tu cola' : error ? 'No pudimos traer tu cola' : vacia ? 'Estás al día' : n === 1 ? 'Te queda 1 orden por preparar' : `Te quedan ${n} órdenes por preparar`,
+      bajada: cargando ? 'Un segundo.' : error ? 'Tus órdenes siguen guardadas en el servicio.' : [aviso, vacia ? (aviso ? '' : 'Despachaste todo lo pendiente.') : resumen].filter(Boolean).join(' '),
+      conPedidos: n > 0, vacia, cargando, error,
+      prox: n ? { ...filas[0], limite: g0.limite, tono: g0.tono } : { items: [] },
+      grupos,
+      reintentar: () => this.setState({ reintento: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

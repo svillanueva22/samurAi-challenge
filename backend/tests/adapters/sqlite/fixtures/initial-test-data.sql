@@ -97,12 +97,14 @@ INSERT INTO notifications (id, topic, resource, user_id, application_id, marketp
 -- ---------------------------------------------------------------------------
 -- products
 --
--- REM-NEG-M 5, REM-NEG-L 4, GOR-001 24, ZAP-42 0 (out of stock), ZAP-43 2, BOT-500 3.
+-- REM-NEG-M 5, REM-NEG-L 4, GOR-001 24, ZAP-42 0 (out of stock), ZAP-43 2, BOT-500 3,
+-- ACC-001 0 (no publications; it ties with ZAP-42 and goes first by SKU despite its higher id).
+-- list_products (stock, then SKU): ACC-001, ZAP-42, ZAP-43, BOT-500, REM-NEG-L, REM-NEG-M, GOR-001.
 -- counted_at differs between products so a wrong mapping shows up.
 -- Every product used by variations and stock_movements exists here (foreign keys are ON).
 --
 -- product id -> SKU (stock_movements and variations reference products by id):
---   1 BOT-500 | 2 GOR-001 | 3 REM-NEG-L | 4 REM-NEG-M | 5 ZAP-42 | 6 ZAP-43
+--   1 BOT-500 | 2 GOR-001 | 3 REM-NEG-L | 4 REM-NEG-M | 5 ZAP-42 | 6 ZAP-43 | 7 ACC-001
 -- ---------------------------------------------------------------------------
 INSERT INTO products (id, sku, stock, counted_at) VALUES
     (1, 'BOT-500',   3,  '2026-10-20T09:00:00.000000Z'),
@@ -110,7 +112,8 @@ INSERT INTO products (id, sku, stock, counted_at) VALUES
     (3, 'REM-NEG-L', 4,  '2026-10-20T09:00:00.000000Z'),
     (4, 'REM-NEG-M', 5,  '2026-10-20T09:00:00.000000Z'),
     (5, 'ZAP-42',    0,  '2026-10-20T09:00:00.000000Z'),
-    (6, 'ZAP-43',    2,  '2026-10-20T09:30:00.000000Z');
+    (6, 'ZAP-43',    2,  '2026-10-20T09:30:00.000000Z'),
+    (7, 'ACC-001',   0,  '2026-10-20T09:00:00.000000Z');
 
 -- ---------------------------------------------------------------------------
 -- stock_movements (ledger)
@@ -151,16 +154,17 @@ INSERT INTO publications (id, title, status, paused_reason) VALUES
     ('MLA1100000007', '[BOTIN]',               'paused', NULL),
     ('MLA1100000008', '[LLAVERO]',             'active', NULL);
 
-INSERT INTO variations (publication_id, marketplace_variation_id, product_id, status, paused_reason) VALUES
-    ('MLA1100000001', 111001, 4,    'active', NULL),
-    ('MLA1100000001', 111002, 3,    'active', NULL),
-    ('MLA1100000002', NULL,   4,    'active', NULL),
-    ('MLA1100000004', NULL,   2,    'active', NULL),
-    ('MLA1100000005', 555001, 5,    'paused', 'out_of_stock'),
-    ('MLA1100000005', 555002, 6,    'active', NULL),
-    ('MLA1100000006', NULL,   5,    'paused', 'out_of_stock'),
-    ('MLA1100000007', NULL,   1,    'active', NULL),
-    ('MLA1100000008', NULL,   NULL, 'active', NULL);
+-- Real variations (01 and 05) carry a label; synthetic ones don't.
+INSERT INTO variations (publication_id, marketplace_variation_id, product_id, label, status, paused_reason) VALUES
+    ('MLA1100000001', 111001, 4,    '[NEGRO / M]',   'active', NULL),
+    ('MLA1100000001', 111002, 3,    '[NEGRO / L]',   'active', NULL),
+    ('MLA1100000002', NULL,   4,    NULL,            'active', NULL),
+    ('MLA1100000004', NULL,   2,    NULL,            'active', NULL),
+    ('MLA1100000005', 555001, 5,    '[BLANCO / 42]', 'paused', 'out_of_stock'),
+    ('MLA1100000005', 555002, 6,    '[BLANCO / 43]', 'active', NULL),
+    ('MLA1100000006', NULL,   5,    NULL,            'paused', 'out_of_stock'),
+    ('MLA1100000007', NULL,   1,    NULL,            'active', NULL),
+    ('MLA1100000008', NULL,   NULL, NULL,            'active', NULL);
 
 -- ---------------------------------------------------------------------------
 -- alerts

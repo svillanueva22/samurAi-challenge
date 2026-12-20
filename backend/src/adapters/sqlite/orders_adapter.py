@@ -138,6 +138,19 @@ class SqliteOrdersAdapter(OrdersPort):
             page_size=page_size,
         )
 
+    async def find_orders(self, order_ids: list[int]) -> dict[int, Order]:
+        if not order_ids:
+            return {}
+        placeholders = ", ".join("?" for _ in order_ids)
+        # One snapshot: each row and its items must belong to the same version.
+        async with read_transaction(self._db):
+            cursor = await self._db.execute(
+                f"SELECT {_ORDER_COLUMNS} FROM orders WHERE id IN ({placeholders})", order_ids
+            )
+            rows = await cursor.fetchall()
+            items_by_order = await self._find_items([row["id"] for row in rows])
+        return {row["id"]: _to_order(row, items_by_order.get(row["id"], [])) for row in rows}
+
     async def get_order(self, order_id: int) -> Order:
         # One snapshot: the row and its items must belong to the same version.
         async with read_transaction(self._db):
@@ -184,6 +197,35 @@ class SqliteOrdersAdapter(OrdersPort):
                 return None
             items_by_order = await self._find_items([row["id"]])
         return _to_order(row, items_by_order.get(row["id"], []))
+
+    async def list_dispatch_queue(self, page: int, page_size: int) -> Page[Order]:
+        # INDEXED BY, as in next_dispatch: the partial index already holds the queue in order,
+        # so both the count and the page walk it without a separate sort.
+        async with read_transaction(self._db):
+            cursor = await self._db.execute(
+                "SELECT COUNT(*) FROM orders INDEXED BY idx_orders_dispatch_queue"
+                f" WHERE {_DISPATCH_QUEUE_CONDITION}"
+            )
+            total = (await cursor.fetchone())[0]
+
+            # Clamp: an out-of-range page returns the last one.
+            effective_page = min(page, last_page(total, page_size))
+
+            cursor = await self._db.execute(
+                f"SELECT {_ORDER_COLUMNS} FROM orders INDEXED BY idx_orders_dispatch_queue"
+                f" WHERE {_DISPATCH_QUEUE_CONDITION}"
+                " ORDER BY required_dispatch_date, date_closed, id LIMIT ? OFFSET ?",
+                (page_size, (effective_page - 1) * page_size),
+            )
+            order_rows = await cursor.fetchall()
+            items_by_order = await self._find_items([row["id"] for row in order_rows])
+
+        return Page[Order](
+            items=[_to_order(row, items_by_order.get(row["id"], [])) for row in order_rows],
+            total=total,
+            page=effective_page,
+            page_size=page_size,
+        )
 
     async def mark_dispatched(self, order_id: int, now: datetime) -> None:
         await self._leave_queue("dispatched_at", order_id, now)

@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from src.domain.models.stock import Product, StockMovement
+from src.shared.pagination import Page
 
 
 class StockPort(ABC):
@@ -18,6 +19,13 @@ class StockPort(ABC):
     @abstractmethod
     async def find_products(self, skus: list[str]) -> dict[str, Product]:
         """Los productos que existen, por SKU. Los SKUs inexistentes no aparecen."""
+
+    @abstractmethod
+    async def list_products(self, page: int, page_size: int) -> Page[Product]:
+        """Productos por stock ascendente y después por SKU: los que no tienen stock, primero.
+
+        Una `page` fuera de rango se ajusta a la última.
+        """
 
     @abstractmethod
     async def get_product(self, sku: str) -> Product:

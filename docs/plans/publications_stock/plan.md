@@ -427,6 +427,6 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
 ## Para después (no entra en esta etapa)
 
 - Sincronizar pausas y reactivaciones con Meli (`PUT /items/{id}`) con un outbox, y procesar los topics `items` para enterarse de cambios hechos en Meli.
-- `GET /stock` con todos los SKUs (lo va a necesitar el front de la Etapa 5).
+- ✅ Hecho en la Etapa 5 (`docs/plans/frontend/`): `GET /stock` paginado con todos los SKUs (`StockPort.list_products`, `PublicationsPort.find_by_skus`, `PublicationsService.find_listings` y `StockService.list_stock`), y `Variation.label` desde `attribute_combinations`.
 - Resolver una alerta a mano desde la API.
 - Convergencia ante fallas a mitad de `apply_order`: si se registra la venta y después falla la pausa o la resolución de la alerta, reprocesar la orden da "ya descontada" y no vuelve a pausar. Con un solo proceso que no se corta no pasa; si cambia, los caminos "ya descontada" y "ya devuelta" deberían volver a pausar los SKUs en 0 y resolver la alerta (las dos cosas son idempotentes).

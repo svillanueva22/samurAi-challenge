@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from src.domain.models.publications import (
+    Listing,
     PauseReason,
     Publication,
     PublicationStatus,
@@ -46,6 +47,16 @@ class PublicationsService:
 
     async def list_by_sku(self, sku: str) -> list[Publication]:
         return await self._publications.find_by_sku(sku)
+
+    async def find_listings(self, skus: list[str]) -> dict[str, list[Listing]]:
+        """Dónde se vende cada SKU: una entrada por variación de ese SKU, por publicación y
+        variación. Todo SKU pedido aparece, con `[]` si no se vende en ninguna publicación."""
+        listings: dict[str, list[Listing]] = {sku: [] for sku in skus}
+        for publication in await self._publications.find_by_skus(skus):
+            for variation in publication.variations:
+                if variation.sku in listings:
+                    listings[variation.sku].append(_listing(publication, variation))
+        return listings
 
     async def list_publications(self, page: int, page_size: int) -> Page[Publication]:
         return await self._publications.list_publications(page, page_size)
@@ -100,6 +111,23 @@ def _reactivate_sku(publication: Publication, sku: str) -> Publication:
     ):
         update |= {"status": PublicationStatus.ACTIVE, "paused_reason": None}
     return publication.model_copy(update=update)
+
+
+def _listing(publication: Publication, variation: Variation) -> Listing:
+    """A variation sells only if its publication is active: otherwise the publication's status
+    is the one that matters."""
+    status = (
+        PublicationStatus(variation.status.value)
+        if publication.status == PublicationStatus.ACTIVE
+        else publication.status
+    )
+    return Listing(
+        publication_id=publication.id,
+        variation_id=variation.marketplace_variation_id,
+        title=publication.title,
+        variation_label=variation.label,
+        status=status,
+    )
 
 
 def _paused(variation: Variation) -> Variation:

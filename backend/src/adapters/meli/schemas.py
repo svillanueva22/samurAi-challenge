@@ -71,9 +71,19 @@ class MeliOrder(BaseModel):
         )
 
 
+class MeliAttributeCombination(BaseModel):
+    value_name: str | None = None
+
+
 class MeliItemVariation(BaseModel):
     id: int
     seller_custom_field: str | None = None  # variation SKU
+    attribute_combinations: list[MeliAttributeCombination] = []
+
+    def label(self) -> str | None:
+        """Los valores de la combinación, por ejemplo "Negro / M". None si no hay ninguno."""
+        values = [a.value_name for a in self.attribute_combinations if a.value_name]
+        return " / ".join(values) or None
 
 
 class MeliItem(BaseModel):
@@ -89,6 +99,7 @@ class MeliItem(BaseModel):
                 Variation(
                     marketplace_variation_id=variation.id,
                     sku=variation.seller_custom_field,
+                    label=variation.label(),
                     status=VariationStatus.ACTIVE,
                     paused_reason=None,
                 )
@@ -100,6 +111,7 @@ class MeliItem(BaseModel):
                 Variation(
                     marketplace_variation_id=None,
                     sku=self.seller_custom_field,
+                    label=None,
                     status=VariationStatus.ACTIVE,
                     paused_reason=None,
                 )

@@ -13,6 +13,7 @@ from src.domain.models.orders import (
     OrderStockStatus,
 )
 from src.domain.models.publications import (
+    Listing,
     PauseReason,
     Publication,
     PublicationStatus,
@@ -24,6 +25,7 @@ from src.domain.models.stock import (
     MovementKind,
     Product,
     SkuStock,
+    StockEntry,
     StockMovement,
     StockOutcome,
     StockSnapshot,
@@ -34,6 +36,7 @@ from src.services.alerts_service import AlertsService
 from src.services.publications_service import PublicationsService
 from src.services.stock_service import StockService
 from src.shared.exceptions import ConflictError, InvalidExternalResponseError, NotFoundError
+from src.shared.pagination import Page
 
 SELLER_ID = 468424240
 OTHER_SELLER_ID = 111111111
@@ -128,6 +131,7 @@ def make_variation(variation_id: int | None, sku: str | None) -> Variation:
     return Variation(
         marketplace_variation_id=variation_id,
         sku=sku,
+        label=None,
         status=VariationStatus.ACTIVE,
         paused_reason=None,
     )
@@ -785,6 +789,7 @@ async def test_get_sku_when_sku_exists_returns_its_stock_and_publications(
                 Variation(
                     marketplace_variation_id=111002,
                     sku="REM-NEG-L",
+                    label=None,
                     status=VariationStatus.PAUSED,
                     paused_reason=PauseReason.OUT_OF_STOCK,
                 ),
@@ -808,3 +813,61 @@ async def test_get_sku_when_sku_does_not_exist_raises_not_found_error(service, s
     # 2. Act / 3. Assert
     with pytest.raises(NotFoundError):
         await service.get_sku(UNKNOWN_SKU)
+
+
+# --- list_stock ----------------------------------------------------------------------------
+
+
+async def test_list_stock_when_products_have_listings_returns_each_sku_with_its_listings(
+    service, stock_port, publications_service
+):
+    # 1. Arrange
+    # OTHER_SKU is sold nowhere: it comes with no listings. The page metadata is kept.
+    PAGE_SIZE = 2
+    stock_port.list_products.return_value = Page[Product](
+        items=[make_product(OTHER_SKU, 0), make_product(SKU, 5)],
+        total=7,
+        page=2,
+        page_size=PAGE_SIZE,
+    )
+    LISTING = Listing(
+        publication_id="MLA1100000001",
+        variation_id=111001,
+        title="[TITLE]",
+        variation_label="[NEGRO / M]",
+        status=PublicationStatus.ACTIVE,
+    )
+    publications_service.find_listings.return_value = {OTHER_SKU: [], SKU: [LISTING]}
+    EXPECTED = Page[StockEntry](
+        items=[
+            StockEntry(sku=OTHER_SKU, stock=0, counted_at=COUNTED_AT, listings=[]),
+            StockEntry(sku=SKU, stock=5, counted_at=COUNTED_AT, listings=[LISTING]),
+        ],
+        total=7,
+        page=2,
+        page_size=PAGE_SIZE,
+    )
+
+    # 2. Act
+    result = await service.list_stock(2, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_stock_when_there_are_no_products_returns_empty_page(
+    service, stock_port, publications_service
+):
+    # 1. Arrange
+    PAGE_SIZE = 2
+    stock_port.list_products.return_value = Page[Product](
+        items=[], total=0, page=1, page_size=PAGE_SIZE
+    )
+    publications_service.find_listings.return_value = {}
+    EXPECTED = Page[StockEntry](items=[], total=0, page=1, page_size=PAGE_SIZE)
+
+    # 2. Act
+    result = await service.list_stock(1, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
