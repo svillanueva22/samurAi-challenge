@@ -7,6 +7,8 @@ Guía para agentes que trabajan en este repo. Leela entera antes de tocar códig
 Desafío técnico de `ENUNCIADO.md`: un mini panel de vendedor de Mercado Libre. Recibe notificaciones de Meli por webhook, mantiene órdenes y stock, y arma una cola de despacho.
 
 - `backend/`: Python 3.11+, FastAPI, Pydantic v2, aiosqlite, httpx.
+- `frontend/`: panel web del vendedor. React 19, Vite, TypeScript estricto, React Router y TanStack Query. Ver [Frontend](#frontend).
+- `design/`: referencias visuales y CSS del sistema de diseño que usa el panel.
 - `meli-challenge-fixtures/`: fixtures y `mock_meli.py`, que imita la API de Meli y dispara las notificaciones.
 - `docs/plans/{feature}/plan.md`: un plan por feature. **Leé el plan de la feature antes de implementar.** 
 
@@ -18,6 +20,9 @@ cd backend && pytest                    # solo los del servicio; la venv está e
 cd backend && ruff check --fix . && ruff format .   # lint y formato; tienen que quedar limpios
 cd backend && uvicorn main:app --port 3000
 python meli-challenge-fixtures/mock_meli.py serve
+cd frontend && npm run dev              # panel en http://localhost:5173; necesita el servicio en el 3000
+cd frontend && npm test                 # solo los del panel
+cd frontend && npm run format && npm run lint && npm run typecheck   # tienen que quedar limpios
 ```
 
 ## Criterio general
@@ -33,7 +38,7 @@ backend/src/
 ├── domain/
 │   ├── models/     # modelos Pydantic inmutables
 │   └── ports/      # interfaces ABC
-├── adapters/       # implementan los ports: sqlite/ y meli/
+├── adapters/       # implementan los ports: sqlite/, meli/ y files/
 ├── workers/        # tareas asyncio que se arrancan y se detienen en el lifespan
 ├── shared/         # agnóstico al dominio: excepciones base, Page[T], helpers puros
 └── config/         # settings y dependencias de FastAPI
@@ -74,6 +79,15 @@ backend/src/
 - **Clamp:** si se pide una página mayor que la última, se devuelve la última con su contenido. Nunca una página vacía ni un error. Los links se calculan con la página efectiva.
 - Un array sin paginar solo se usa para conjuntos acotados por naturaleza.
 - El dominio y los ports usan `Page[T]`. El cálculo vive en funciones puras de `src/shared/pagination.py`, y `src/api/pagination.py` solo lee el request y escribe los headers.
+
+## Frontend
+
+- **Leé `frontend/CONTRATO.md` antes de tocar el panel:** qué endpoints consume, con qué tipos y cómo pagina. Si cambiás un endpoint que usa el panel, actualizalo.
+- **Las reglas de negocio se quedan en el servicio.** El panel muestra datos y dispara acciones: no calcula stock, fechas de despacho ni el orden de la cola.
+- Las vistas están en `src/pages/`, una carpeta por vista. No llaman a `fetch`: usan los hooks de `src/api/`.
+- No hay estado global. Los datos del servidor viven en TanStack Query y los filtros de Órdenes en la URL.
+- Los componentes compartidos están en `src/ui/` y las funciones de formato en `src/lib/`.
+- Los tests usan Vitest, Testing Library y MSW, y van al lado de lo que prueban (`ColaPage.test.tsx`). La skill de testing es solo para el backend.
 
 ## Tests
 

@@ -43,10 +43,11 @@ Cómo los consume el front:
 | `GET /stock/{sku}` | `useSkuStock(sku)` | `SkuStock` |
 | `GET /items` | `useItems()` | `Page<Publication>` |
 
-Hay dos endpoints que el front no usa:
+Hay tres endpoints que las vistas no usan:
 
 - `GET /dispatch/next`: la próxima orden es la primera de `GET /dispatch`, y tomarla de la misma lista evita que la ventana y la tabla queden desincronizadas.
 - `GET /alerts`: es el registro genérico de alertas y no trae los datos de la orden. Ver "Alertas".
+- `GET /stock/{sku}`: `GET /stock` ya trae cada SKU con sus publicaciones. El hook `useSkuStock` existe, pero ninguna vista lo llama.
 
 ### Cola: `QueuedOrder`
 

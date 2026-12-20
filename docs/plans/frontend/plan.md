@@ -60,7 +60,7 @@ Se lanzaron juntos desde `11fe703`: Sonnet, un worktree por vista, cada uno con 
    - los filtros de Órdenes quedan en la URL y el total coincide;
    - Stock muestra lo pausado y la publicación sin SKU, y Alertas la venta sin stock con su link a Stock;
    - a 390 px ninguna vista desborda la página: el menú se acomoda en dos filas y las tablas se desplazan dentro de su caja.
-5. ✅ README: requisitos, instalación y variable del panel, orden de arranque con puertos, comandos, problemas conocidos, decisiones y qué queda flojo. Solo lo que se corrió y verificó.
+5. ✅ README: requisitos, instalación y variable del panel, orden de arranque con puertos, comandos, decisiones y qué queda flojo. Solo lo que se corrió y verificó.
 6. ✅ Resumen para el `PROMPTS.md` del autor, entregado en el chat.
 
 ## Después de la integración
