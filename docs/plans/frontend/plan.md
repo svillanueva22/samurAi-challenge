@@ -20,7 +20,7 @@ El encargo completo está en `PROMPT.md`, en esta carpeta, y el contrato con el 
 
 1. ✅ Commitear `design/` y `PROMPT.md`.
 2. ✅ Leer el back y escribir `frontend/CONTRATO.md`.
-3. Endpoints del back:
+3. ✅ Endpoints del back:
    - `GET /dispatch`, `GET /stock` y `GET /orders/unfulfillable`;
    - `fulfillment_status` en `GET /orders`;
    - `Variation.label`;
@@ -32,9 +32,11 @@ El encargo completo está en `PROMPT.md`, en esta carpeta, y el contrato con el 
    - `src/ui`: los once componentes;
    - `src/lib/format.ts`;
    - rutas con las páginas vacías y MSW base.
-7. Verificar tipos, lint, tests y build, commitear y congelar.
+7. ✅ Verificar tipos, lint, tests y build, commitear y congelar. También: pytest con 277 tests en verde, ruff limpio y un smoke real del servicio con los fixtures.
 
 ## Fase 1: vistas (cuatro subagentes en paralelo)
+
+Se lanzaron juntos desde `11fe703`: Sonnet, un worktree por vista, cada uno con su rama.
 
 | Vista | Rama | Carpeta |
 |---|---|---|
