@@ -1,0 +1,48 @@
+{
+  "id": "MLA1100000004",
+  "site_id": "MLA",
+  "title": "Gorra trucker negra",
+  "seller_id": 468424240,
+  "category_id": "MLA1077",
+  "price": 9800,
+  "base_price": 9800,
+  "currency_id": "ARS",
+  "available_quantity": 25,
+  "sold_quantity": 114,
+  "buying_mode": "buy_it_now",
+  "listing_type_id": "gold_special",
+  "condition": "new",
+  "permalink": "https://articulo.mercadolibre.com.ar/MLA-1100000004-gorra-trucker-negra-_JM",
+  "status": "active",
+  "sub_status": [],
+  "shipping": {
+    "mode": "me2",
+    "free_shipping": false,
+    "logistic_type": "cross_docking",
+    "local_pick_up": false
+  },
+  "seller_custom_field": "GOR-001",
+  "attributes": [
+    {
+      "id": "BRAND",
+      "name": "Marca",
+      "value_id": null,
+      "value_name": "Genérica"
+    },
+    {
+      "id": "ITEM_CONDITION",
+      "name": "Condición del ítem",
+      "value_id": null,
+      "value_name": "Nuevo"
+    },
+    {
+      "id": "SELLER_SKU",
+      "name": "SKU",
+      "value_id": null,
+      "value_name": "GOR-001"
+    }
+  ],
+  "variations": [],
+  "date_created": "2026-03-14T18:02:11.000Z",
+  "last_updated": "2026-10-19T21:40:03.000Z"
+}
