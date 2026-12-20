@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { ApiError } from '../../api/client'
 import { useDispatchQueue, useMarkDispatched, useRemoveFromDispatch } from '../../api/dispatch'
@@ -20,6 +20,8 @@ import { QueueGroup } from './QueueGroup'
 // the empty-queue state when nothing is left.
 type FocusTarget = number | 'empty'
 
+const EMPTY_ACTION_ID = 'queue-empty-action'
+
 export function ColaPage() {
   const queue = useDispatchQueue()
   const markDispatched = useMarkDispatched()
@@ -30,14 +32,12 @@ export function ColaPage() {
   const [busyIds, setBusyIds] = useState<number[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
-  const emptyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (focusTarget === null) return
-    const element =
-      focusTarget === 'empty'
-        ? emptyRef.current?.querySelector<HTMLElement>('a')
-        : document.getElementById(`dispatch-${focusTarget}`)
+    const element = document.getElementById(
+      focusTarget === 'empty' ? EMPTY_ACTION_ID : `dispatch-${focusTarget}`,
+    )
     if (element) {
       element.focus()
       setFocusTarget(null)
@@ -106,19 +106,17 @@ export function ColaPage() {
     <>
       <PageHeader live title={queueTitle(items.length)} description={description} />
       {items.length === 0 ? (
-        <div ref={emptyRef}>
-          <EmptyState
-            title="No hay nada para preparar"
-            action={
-              <Button variant="deep" size="sm" to="/ordenes">
-                Ver todas las órdenes
-              </Button>
-            }
-          >
-            Cuando entre una orden paga con Flex, Colecta o Punto de despacho, aparece acá con su fecha
-            límite.
-          </EmptyState>
-        </div>
+        <EmptyState
+          title="No hay nada para preparar"
+          action={
+            <Button id={EMPTY_ACTION_ID} variant="deep" size="sm" to="/ordenes">
+              Ver todas las órdenes
+            </Button>
+          }
+        >
+          Cuando entre una orden paga con Flex, Colecta o Punto de despacho, aparece acá con su fecha
+          límite.
+        </EmptyState>
       ) : (
         <>
           <NextOrderWindow

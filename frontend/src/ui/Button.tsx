@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { cx } from './cx'
@@ -12,25 +12,29 @@ import { Icon, type IconName } from './Icon'
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'deep' | 'line'
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface CommonProps {
   variant?: ButtonVariant
   size?: 'md' | 'sm'
   icon?: IconName
   block?: boolean
-  /** Si está, se renderiza como enlace de React Router en lugar de botón. */
-  to?: string
   children: ReactNode
 }
+
+/** Con `to` se renderiza como enlace de React Router; sin `to`, como botón. */
+type ButtonProps = CommonProps &
+  (
+    | ({ to?: undefined } & ButtonHTMLAttributes<HTMLButtonElement>)
+    | ({ to: string } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>)
+  )
 
 export function Button({
   variant = 'primary',
   size = 'md',
   icon,
   block,
-  to,
   className,
   children,
-  ...props
+  ...rest
 }: ButtonProps) {
   const classes = cx(
     'sa-btn',
@@ -45,15 +49,15 @@ export function Button({
       {children}
     </>
   )
-  if (to !== undefined) {
+  if (rest.to !== undefined) {
     return (
-      <Link to={to} className={classes}>
+      <Link {...rest} className={classes}>
         {content}
       </Link>
     )
   }
   return (
-    <button type="button" className={classes} {...props}>
+    <button type="button" {...rest} className={classes}>
       {content}
     </button>
   )

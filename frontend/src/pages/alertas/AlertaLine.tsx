@@ -33,9 +33,9 @@ export function AlertaLine({ line }: { line: UnfulfillableLine }) {
           <dd style={valueStyle}>{line.available}</dd>
         </div>
       </dl>
-      {/* The hidden suffix tells apart the links when an order has several lines. */}
-      <Button variant="line" size="sm" to="/stock">
-        Ver stock <span className="visually-hidden">de {line.sku}</span>
+      {/* The SKU in the name tells apart the links when an order has several lines. */}
+      <Button variant="line" size="sm" to="/stock" aria-label={`Ver stock de ${line.sku}`}>
+        Ver stock
       </Button>
     </div>
   )
