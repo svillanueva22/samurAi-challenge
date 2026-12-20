@@ -22,7 +22,13 @@ export function NextOrderWindow({ order, busy, onDispatch }: NextOrderWindowProp
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, padding: '24px 28px 28px' }}>
         <div
-          style={{ flex: '999 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}
+          style={{
+            flex: '999 1 420px',
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+          }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px' }}>
             <h2 style={{ fontVariantNumeric: 'tabular-nums' }}>{order.id}</h2>
@@ -54,7 +60,9 @@ export function NextOrderWindow({ order, busy, onDispatch }: NextOrderWindowProp
                 <span>
                   <b style={{ display: 'block', fontWeight: 600 }}>{item.title}</b>
                   {item.sku !== null && (
-                    <span style={{ fontSize: 13, lineHeight: '18px', color: 'var(--window-ink-muted)' }}>
+                    <span
+                      style={{ fontSize: 13, lineHeight: '18px', color: 'var(--window-ink-muted)' }}
+                    >
                       SKU {item.sku}
                     </span>
                   )}

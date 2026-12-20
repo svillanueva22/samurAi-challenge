@@ -9,7 +9,9 @@ export function LoadingState({ label = 'Cargando' }: { label?: string }) {
       style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 28 }}
     >
       <span className="visually-hidden">{label}</span>
-      <div style={{ width: '40%', height: 28, borderRadius: 6, background: 'var(--window-neutral)' }} />
+      <div
+        style={{ width: '40%', height: 28, borderRadius: 6, background: 'var(--window-neutral)' }}
+      />
       <div style={bar} />
       <div style={bar} />
       <div style={bar} />

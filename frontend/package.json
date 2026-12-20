@@ -10,7 +10,9 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
@@ -29,6 +31,7 @@
     "jsdom": "^29.1.1",
     "msw": "^3.0.12",
     "oxlint": "^1.97.0",
+    "prettier": "^3.10.3",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"

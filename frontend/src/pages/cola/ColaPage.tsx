@@ -84,7 +84,11 @@ export function ColaPage() {
             title="No pudimos traer tu cola"
             description="Tus órdenes siguen guardadas en el servicio."
           />
-          <ErrorState error={queue.error} message="No pudimos traer la cola." onRetry={queue.refetch} />
+          <ErrorState
+            error={queue.error}
+            message="No pudimos traer la cola."
+            onRetry={queue.refetch}
+          />
         </>
       )
     }
@@ -114,8 +118,8 @@ export function ColaPage() {
             </Button>
           }
         >
-          Cuando entre una orden paga con Flex, Colecta o Punto de despacho, aparece acá con su fecha
-          límite.
+          Cuando entre una orden paga con Flex, Colecta o Punto de despacho, aparece acá con su
+          fecha límite.
         </EmptyState>
       ) : (
         <>
@@ -140,7 +144,11 @@ export function ColaPage() {
                 onAskRemove={(order) => setConfirmingId(order.id)}
                 onKeep={() => setConfirmingId(null)}
                 onRemove={(order) =>
-                  leaveQueue(order, removeFromDispatch.mutateAsync, `Orden ${order.id} fuera de la cola.`)
+                  leaveQueue(
+                    order,
+                    removeFromDispatch.mutateAsync,
+                    `Orden ${order.id} fuera de la cola.`,
+                  )
                 }
               />
             )

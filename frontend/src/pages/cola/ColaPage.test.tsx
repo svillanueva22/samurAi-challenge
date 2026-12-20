@@ -29,7 +29,9 @@ it('shows the queue as the service ordered it, grouped by due status', async () 
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Te quedan 3 órdenes por preparar' }),
   ).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('Una ya tendría que haber salido y 1 sale hoy.')
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Una ya tendría que haber salido y 1 sale hoy.',
+  )
   const next = screen.getByRole('region', { name: 'Próxima a preparar' })
   expect(within(next).getByRole('heading', { name: '101' })).toBeInTheDocument()
   const groups = ['Atrasadas', 'Salen hoy', 'Salen mañana'].map((name) =>
@@ -113,7 +115,9 @@ it('keeps the order in the list and says so when dispatching fails', async () =>
 
   await user.click(within(row).getByRole('button', { name: 'Despachada' }))
 
-  expect(await screen.findByText(/No pudimos actualizar la orden 101\. Probá otra vez\./)).toBeInTheDocument()
+  expect(
+    await screen.findByText(/No pudimos actualizar la orden 101\. Probá otra vez\./),
+  ).toBeInTheDocument()
   expect(screen.getByRole('rowheader', { name: '101' })).toBeInTheDocument()
   expect(within(row).getByRole('button', { name: 'Despachada' })).toBeEnabled()
 })

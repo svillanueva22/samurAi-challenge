@@ -43,7 +43,11 @@ export function FilterGroup<T extends string>({
     )
   }
   return (
-    <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div
+      role="group"
+      aria-label={label}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+    >
       <span
         aria-hidden="true"
         style={{ fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'var(--text-muted)' }}

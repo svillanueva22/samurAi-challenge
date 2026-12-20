@@ -13,7 +13,8 @@ export function queueSummary(items: QueuedOrder[]): string {
   const today = items.filter((order) => order.due_status === 'today').length
   const leavesToday = `${today} ${today === 1 ? 'sale' : 'salen'} hoy.`
   if (overdue > 0) {
-    const late = overdue === 1 ? 'Una ya tendría que haber salido' : `${overdue} ya tendrían que haber salido`
+    const late =
+      overdue === 1 ? 'Una ya tendría que haber salido' : `${overdue} ya tendrían que haber salido`
     return today > 0 ? `${late} y ${leavesToday}` : `${late}.`
   }
   return today > 0 ? leavesToday : 'Hoy no te queda nada por despachar.'

@@ -10,12 +10,24 @@ export function OrdersTable({ orders, busy }: { orders: ListedOrder[]; busy: boo
         <table className="t">
           <thead>
             <tr>
-              <th scope="col" style={{ width: '18%' }}>Orden</th>
-              <th scope="col" style={{ width: '12%' }}>Pagada</th>
-              <th scope="col" style={{ width: '26%' }}>Ítems</th>
-              <th scope="col" style={{ width: '13%' }}>Envío</th>
-              <th scope="col" style={{ width: '11%', textAlign: 'right' }}>Total</th>
-              <th scope="col" style={{ width: '20%' }}>Estado</th>
+              <th scope="col" style={{ width: '18%' }}>
+                Orden
+              </th>
+              <th scope="col" style={{ width: '12%' }}>
+                Pagada
+              </th>
+              <th scope="col" style={{ width: '26%' }}>
+                Ítems
+              </th>
+              <th scope="col" style={{ width: '13%' }}>
+                Envío
+              </th>
+              <th scope="col" style={{ width: '11%', textAlign: 'right' }}>
+                Total
+              </th>
+              <th scope="col" style={{ width: '20%' }}>
+                Estado
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -26,7 +38,9 @@ export function OrdersTable({ orders, busy }: { orders: ListedOrder[]; busy: boo
                 <tr key={order.id}>
                   <th scope="row">{order.id}</th>
                   <td>{order.date_closed ? formatDateTime(order.date_closed) : 'Sin pagar'}</td>
-                  <td>{order.items.map((item) => `${item.quantity} × ${item.title}`).join(', ')}</td>
+                  <td>
+                    {order.items.map((item) => `${item.quantity} × ${item.title}`).join(', ')}
+                  </td>
                   <td>{logisticLabel(order.logistic_type)}</td>
                   <td style={{ textAlign: 'right' }}>{formatAmount(order.total_amount)}</td>
                   <td>

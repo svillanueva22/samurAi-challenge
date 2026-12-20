@@ -55,12 +55,24 @@ export function QueueGroup({
         <table className="t">
           <thead>
             <tr>
-              <th scope="col" style={{ width: '7%' }}>Turno</th>
-              <th scope="col" style={{ width: '18%' }}>Orden</th>
-              <th scope="col" style={{ width: '28%' }}>Qué preparar</th>
-              <th scope="col" style={{ width: '13%' }}>Envío</th>
-              <th scope="col" style={{ width: '11%' }}>Pagada</th>
-              <th scope="col" style={{ width: '23%' }}>Acciones</th>
+              <th scope="col" style={{ width: '7%' }}>
+                Turno
+              </th>
+              <th scope="col" style={{ width: '18%' }}>
+                Orden
+              </th>
+              <th scope="col" style={{ width: '28%' }}>
+                Qué preparar
+              </th>
+              <th scope="col" style={{ width: '13%' }}>
+                Envío
+              </th>
+              <th scope="col" style={{ width: '11%' }}>
+                Pagada
+              </th>
+              <th scope="col" style={{ width: '23%' }}>
+                Acciones
+              </th>
             </tr>
           </thead>
           <tbody>

@@ -3,10 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import {
-  makeUnfulfillableLine,
-  makeUnfulfillableOrder,
-} from '../../test/data'
+import { makeUnfulfillableLine, makeUnfulfillableOrder } from '../../test/data'
 import { API, errorResponse, pageResponse, server } from '../../test/server'
 import { renderApp } from '../../test/renderApp'
 import type { UnfulfillableOrder } from '../../api/types'
@@ -22,7 +19,10 @@ describe('AlertasPage', () => {
     renderApp('/alertas')
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Vendiste 1 orden que no podés cumplir' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Vendiste 1 orden que no podés cumplir',
+      }),
     ).toBeInTheDocument()
     const window = screen.getByRole('article')
     expect(within(window).getByRole('heading', { name: '2000006523491' })).toBeInTheDocument()
@@ -40,16 +40,31 @@ describe('AlertasPage', () => {
         required_dispatch_date: '2026-10-19',
         lines: [
           makeUnfulfillableLine({ sku: 'AUR-BT-01', requested: 2, available: 0, missing: 2 }),
-          makeUnfulfillableLine({ sku: 'REM-BAS-NEG-M', title: null, requested: 3, available: 1, missing: 2 }),
+          makeUnfulfillableLine({
+            sku: 'REM-BAS-NEG-M',
+            title: null,
+            requested: 3,
+            available: 1,
+            missing: 2,
+          }),
         ],
       }),
-      makeUnfulfillableOrder({ order_id: 2000006523495, logistic_type: null, date_closed: null, due_status: null, required_dispatch_date: null }),
+      makeUnfulfillableOrder({
+        order_id: 2000006523495,
+        logistic_type: null,
+        date_closed: null,
+        due_status: null,
+        required_dispatch_date: null,
+      }),
     ])
 
     renderApp('/alertas')
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Vendiste 2 órdenes que no podés cumplir' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Vendiste 2 órdenes que no podés cumplir',
+      }),
     ).toBeInTheDocument()
     const [first, second] = screen.getAllByRole('article')
     expect(within(first).getByText('Faltan 4')).toBeInTheDocument()
@@ -63,7 +78,9 @@ describe('AlertasPage', () => {
   it('says there are no sales at risk when there are no alerts', async () => {
     renderApp('/alertas')
 
-    expect(await screen.findByRole('heading', { name: 'No tenés ventas en riesgo' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'No tenés ventas en riesgo' }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 

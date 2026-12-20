@@ -117,10 +117,7 @@ export function OrdenesPage() {
         />
       </div>
       {data && (
-        <p
-          role="status"
-          style={{ fontSize: 14, lineHeight: '20px', color: 'var(--text-muted)' }}
-        >
+        <p role="status" style={{ fontSize: 14, lineHeight: '20px', color: 'var(--text-muted)' }}>
           {plural(data.pages[0].total, 'orden', 'órdenes')}
         </p>
       )}

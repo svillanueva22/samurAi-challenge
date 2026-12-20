@@ -96,7 +96,9 @@ export function makePublication(overrides: Partial<Publication> = {}): Publicati
   }
 }
 
-export function makeUnfulfillableLine(overrides: Partial<UnfulfillableLine> = {}): UnfulfillableLine {
+export function makeUnfulfillableLine(
+  overrides: Partial<UnfulfillableLine> = {},
+): UnfulfillableLine {
   return {
     sku: 'AUR-BT-01',
     title: 'Auriculares Bluetooth',
