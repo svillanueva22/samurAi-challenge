@@ -1,16 +1,21 @@
 # Mini panel de vendedor de Mercado Libre
 
-Servicio que recibe notificaciones de Mercado Libre por webhook, mantiene el estado de las órdenes y su stock y arma una cola de despacho. El enunciado completo está en [`ENUNCIADO.md`](ENUNCIADO.md).
+Servicio que recibe notificaciones de Mercado Libre por webhook, mantiene el estado de las órdenes y su stock y arma una cola de despacho. Un panel web (`frontend/`) muestra la cola, el stock, las órdenes y las ventas sin stock. El enunciado completo está en [`ENUNCIADO.md`](ENUNCIADO.md).
 
-Stack: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx. Lint y formato con ruff.
+Stack del servicio: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx. Lint y formato con ruff.
+
+Stack del panel: React 19, Vite 8, TypeScript estricto, React Router y TanStack Query. Tests con Vitest, Testing Library y MSW. Lint con oxlint y formato con Prettier.
 
 ## Cómo correrlo
 
 ### Requisitos
 
 - Python 3.11 o superior (se desarrolló con 3.14).
+- Node y npm, para el panel: Node 22.22 o superior dentro de la 22, la 24 o la 26 en adelante. Es lo que piden los `engines` de las dependencias (react-router pide `>=22.22.0` y Vitest `^22.12.0 || ^24.0.0 || >=26.0.0`). Se desarrolló y probó con Node 24.14.1 y npm 11.11.0.
 
 ### Instalación
+
+#### Servicio
 
 Desde `backend/`:
 
@@ -38,9 +43,28 @@ cp .env.example .env
 | `NOTIFICATION_RETRY_BASE_SECONDS` | `2` | Base del backoff exponencial. |
 | `NOTIFICATION_LEASE_SECONDS` | `30` | Cuánto dura el lease de una notificación tomada por el worker. |
 
+#### Panel
+
+```bash
+cd frontend && npm install
+```
+
+El panel no tiene `.env`. Llama a `/api/...` y el proxy de Vite le saca el prefijo y reenvía el request al servicio, así que no hace falta CORS. El proxy funciona igual en `npm run dev` y en `npm run preview`.
+
+| Variable | Default | Para qué |
+|---|---|---|
+| `API_PROXY_TARGET` | `http://127.0.0.1:3000` | A dónde reenvía `/api` el proxy de Vite. Va `127.0.0.1` por lo mismo que `MELI_API_URL`: uvicorn solo escucha en IPv4. |
+
+Para apuntar a otro servicio, por ejemplo uno en el puerto 3001:
+
+```bash
+API_PROXY_TARGET=http://127.0.0.1:3001 npm run dev          # bash
+$env:API_PROXY_TARGET='http://127.0.0.1:3001'; npm run dev  # PowerShell
+```
+
 ### Levantar todo
 
-Hacen falta tres terminales. 
+Hacen falta cuatro terminales, en este orden:
 
 ```bash
 # Terminal 1: API mock de Meli en http://localhost:8080
@@ -50,9 +74,23 @@ python meli-challenge-fixtures/mock_meli.py serve
 # Al arrancar carga items.json y stock.json; si fallan (o el stock es de otro vendedor), no arranca.
 uvicorn main:app --port 3000
 
-# Terminal 3: dispara las notificaciones de los fixtures contra el webhook
+# Terminal 3: el panel en http://localhost:5173 (desde frontend/)
+npm run dev
+
+# Terminal 4: dispara las notificaciones de los fixtures contra el webhook
 python meli-challenge-fixtures/mock_meli.py fire --url http://127.0.0.1:3000/webhooks/meli --delay 0.2
 ```
+
+Abrí **http://localhost:5173**. Antes de `fire` la cola y las órdenes están vacías y el stock ya está cargado. El panel vuelve a pedir los datos cada 10 segundos, así que las órdenes que llegan o se cancelan mientras corre `fire` aparecen solas.
+
+Para empezar de cero, reiniciá el servicio (recrea la base) y volvé a correr `fire`.
+
+### Problemas conocidos
+
+- **El panel no abre en `127.0.0.1:5173`.** En Windows, Vite escucha solo en `localhost` (IPv6). Abrilo en `http://localhost:5173`.
+- **El servicio no arranca: `seller_id Field required`.** Falta `backend/.env`. Pasa en un clone o en un worktree nuevo, porque `.env` no se versiona. Copiá `.env.example` como en [Instalación](#servicio).
+- **El servicio no arranca: `[Errno 10048] error while attempting to bind on address ('127.0.0.1', 3000)`.** Hay otro proceso en el puerto 3000, en general un uvicorn anterior. Para ver cuál es, `netstat -ano | findstr :3000` muestra su PID en la última columna. Cerralo o levantá el servicio en otro puerto y apuntá el panel ahí con `API_PROXY_TARGET`.
+- **Un segundo `npm run dev` falla con `Found another Vite dev process`.** Vite 8 no deja correr dos servidores de desarrollo del mismo proyecto. Usá el que ya está o, si necesitás dos (por ejemplo, contra servicios distintos), levantá el segundo desde `frontend/` con `npx vite --port 5174 --bypass-lock`.
 
 ### Tests
 
@@ -61,6 +99,13 @@ cd backend && pytest
 ```
 
 Corren contra un SQLite real (un archivo temporal nuevo por test, creado con el `schema.sql` de producción) y contra la API de Meli simulada con respx. No hace falta levantar el mock.
+
+```bash
+cd frontend && npm test              # una corrida
+cd frontend && npm run test:watch    # modo watch
+```
+
+Los del panel corren en jsdom y la API se simula con MSW, así que no hace falta levantar el servicio. Un request sin handler hace fallar el test.
 
 ### Lint y formato
 
@@ -71,15 +116,30 @@ cd backend && ruff check --fix . && ruff format .     # corregir
 
 La configuración está en `backend/pyproject.toml` (`[tool.ruff]`): líneas de 100 caracteres y reglas de pycodestyle, pyflakes, isort, bugbear, pyupgrade, naming, datetimes sin zona, async y pytest, entre otras.
 
+```bash
+cd frontend && npm run typecheck && npm run lint && npm run format:check   # verificar
+cd frontend && npm run format                                              # corregir el formato
+```
+
+### Build del panel
+
+```bash
+cd frontend && npm run build     # chequea tipos y genera frontend/dist
+cd frontend && npm run preview   # sirve el build en http://localhost:4173, con el mismo proxy a /api
+```
+
 ## API Doc
 
 | Método | Ruta | Qué hace |
 |---|---|---|
 | `POST` | `/webhooks/meli` | Recibe una notificación de Meli, la encola y responde `200 {"result": "enqueued" \| "duplicate" \| "ignored"}`. Un body inválido da 422. |
-| `GET` | `/orders` | Lista las órdenes, filtrables por `status` y `logistic_type`, de la más nueva a la más vieja, con sus ítems, su `stock_status` y sus campos de despacho (`required_dispatch_date`, `dispatched_at`, `dispatch_removed_at`). |
+| `GET` | `/orders` | Lista las órdenes, filtrables por `status` y `logistic_type`, de la más nueva a la más vieja, con sus ítems, su `stock_status`, sus campos de despacho (`required_dispatch_date`, `dispatched_at`, `dispatch_removed_at`) y un `fulfillment_status` que resume en qué quedó la orden en el depósito (en la cola, despachada, falta stock, etc.). |
+| `GET` | `/orders/unfulfillable` | Las órdenes pagas con una alerta de stock abierta, con lo que falta por SKU y la fecha en que tendrían que haber salido según la regla de la cola. Esa fecha se calcula al leer y no se guarda, porque la orden nunca entró a la cola. |
+| `GET` | `/stock` | Un registro por SKU con su stock y dónde se vende (publicación o variación y su estado), primero los de menos stock. |
 | `GET` | `/stock/{sku}` | Stock actual del SKU y las publicaciones que lo venden, con todas sus variaciones. 404 si el SKU no existe. |
 | `GET` | `/items` | Las publicaciones con su estado y el de sus variaciones, ordenadas por id. |
 | `GET` | `/alerts` | Las órdenes pagas que no se pudieron cumplir por falta de stock, de la más nueva a la más vieja. Filtrable por `resolved`. |
+| `GET` | `/dispatch` | La cola completa en orden de preparación, con un `due_status` por orden (`overdue`, `today`, `tomorrow` o `later`) calculado contra el día actual en hora argentina. Recorre el índice de la cola sin ordenar aparte. |
 | `GET` | `/dispatch/next` | La próxima orden a preparar. `200` con la orden, o `204` si la cola está vacía. No la saca de la cola. |
 | `POST` | `/dispatch/{id}/done` | Marca la orden como despachada. `200` con la orden; `200` también si ya estaba despachada (idempotente); `404` si no existe o nunca entró a la cola; `409` si el vendedor la sacó de la cola o Meli ya la canceló. |
 | `DELETE` | `/dispatch/{id}` | El vendedor saca la orden de la cola. `204`; `204` también si ya estaba sacada o cancelada (idempotente); `404` si no existe o nunca entró a la cola; `409` si ya está despachada. |
@@ -120,6 +180,20 @@ backend/src/
 └── config/         # settings y armado de dependencias
 ```
 
+El panel:
+
+```
+frontend/src/
+├── api/            # cliente HTTP, tipos del contrato y un hook de TanStack Query por recurso
+├── ui/             # componentes compartidos del sistema de diseño
+├── lib/            # formato de fechas, montos y textos; funciones puras
+├── pages/          # una carpeta por vista: cola/, stock/, ordenes/ y alertas/
+├── styles/         # CSS del sistema de diseño (design/) y ajustes propios
+└── test/           # servidor MSW, builders de datos y render con router y query client
+```
+
+Qué consume el panel del servicio y cómo está en [`frontend/CONTRATO.md`](frontend/CONTRATO.md).
+
 ## Decisiones de diseño y trade-offs
 
 El detalle de la implementación de cada feature está en los planes de [`docs/plans/{feature}`](docs/plans/). 
@@ -149,12 +223,27 @@ El detalle de la implementación de cada feature está en los planes de [`docs/p
 | `done` / `DELETE` / cancelación de Meli | O(log n) | `UPDATE` por PK más el borrado en el índice. Sacar del medio cuesta lo mismo que sacar la primera. |
 | Recorrer la cola en orden | O(log n + k) | Recorre el índice, que ya está ordenado (`k` = órdenes que se leen). |
 
+### Panel
+
+El detalle está en [`docs/plans/frontend/plan.md`](docs/plans/frontend/plan.md).
+
+- No hay estado global. Los datos del servidor viven en la caché de TanStack Query y los filtros de Órdenes en la URL (`?status=&logistic_type=`), así que un link filtrado se puede compartir.
+- El panel vuelve a pedir los datos cada 10 segundos. Las órdenes llegan por webhook y no hay canal de push al navegador.
+- Despachar o sacar una orden de la cola espera la respuesta del servicio y, salga bien o mal, vuelve a pedir la cola y las órdenes. No hay update optimista: la fuente de verdad es el servicio. Si falla, se avisa y la tabla muestra lo que diga el servicio. Un 404 o 409 se informa como "ya no estaba en la cola", porque en general es una cancelación que llegó por webhook.
+- La cola, el stock y las alertas se piden enteros (`page_size=100` siguiendo `Link rel="next"`), porque la vista agrupa y cuenta sobre la lista completa. Órdenes crece sin límite, así que se pagina de a 50 con "Ver más" y el total sale de `X-Total-Count`.
+- La cola usa el orden que devuelve `GET /dispatch` y no lo reordena. La "Próxima a preparar" es la primera de esa misma lista, así la ventana y la tabla no se desincronizan.
+- Las ventas sin stock tienen su propio endpoint (`GET /orders/unfulfillable`) en vez de reutilizar `GET /alerts`. `/alerts` es el registro de alertas y no trae los datos de la orden que necesita la vista.
+
 
 ## Mejorable
 
 - **La regla de fecha usa días corridos.** No hay fines de semana ni feriados: una orden pagada un sábado a la tarde tiene required_dispatch_date el domingo.
 - **Una orden `insufficient` (sin stock) no vuelve a evaluarse sola cuando entra stock.** Entra a la cola solo si llega una versión nueva de la orden.
 - **Una orden cancelada después de despachar devuelve el stock al instante**. Podría haber un estado awaiting_return para la transición desde que la orden es cancelada hasta que físicamente llega al warehouse.
+- **"Ver más" en Órdenes pagina por offset.** Si llega una orden nueva entre una página y la siguiente, la lista puede repetir una orden o saltearse una. Se arregla con paginación por cursor en `GET /orders`.
+- **"Pausamos N publicaciones" en Stock puede contar de más.** El modelo de publicación no guarda por qué está pausada, así que una que pausó el vendedor a mano se cuenta igual que una pausada por falta de stock.
+- **El nombre de un SKU en Stock sale de su primera publicación.** No hay un nombre de producto propio: si el SKU se vende en varias publicaciones con títulos distintos, se muestra el de la primera.
+- **La ventana "Próxima a preparar" no tiene botón para sacarla de la cola.** Hay que hacerlo desde su fila en la tabla.
 
 ## Qué haría con un día más
 
