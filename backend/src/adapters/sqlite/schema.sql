@@ -18,11 +18,22 @@ CREATE TABLE orders (
     logistic_type TEXT,                 -- NULL if the order has no shipment
     stock_status  TEXT    NOT NULL DEFAULT 'none'  -- ours: effect of the order on stock; upserts never write it
         CHECK (stock_status IN ('none', 'deducted', 'returned', 'insufficient',
-                                'fulfillment', 'untracked', 'counted_in_snapshot'))
+                                'fulfillment', 'untracked', 'counted_in_snapshot')),
+    required_dispatch_date TEXT,        -- ours; YYYY-MM-DD, Argentine calendar day; NULL if it never entered the queue; upserts never write it
+    dispatched_at          TEXT,        -- ours; UTC; the seller marked it as dispatched; upserts never write it
+    dispatch_removed_at    TEXT         -- ours; UTC; the seller took it out of the queue; upserts never write it
 );
 CREATE INDEX idx_orders_listing       ON orders (date_created DESC, id DESC);
 CREATE INDEX idx_orders_status        ON orders (status);
 CREATE INDEX idx_orders_logistic_type ON orders (logistic_type);
+
+-- The dispatch queue: orders pending preparation, already in dispatch order.
+-- SQLite only uses a partial index if the query's WHERE contains the same terms:
+-- the adapter repeats this WHERE verbatim (_DISPATCH_QUEUE_CONDITION).
+CREATE INDEX idx_orders_dispatch_queue
+    ON orders (required_dispatch_date, date_closed, id)
+    WHERE status = 'paid' AND required_dispatch_date IS NOT NULL
+      AND dispatched_at IS NULL AND dispatch_removed_at IS NULL;
 
 -- Order lines. Replaced entirely on every upsert.
 CREATE TABLE order_items (

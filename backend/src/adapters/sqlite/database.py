@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import aiosqlite
@@ -8,6 +8,7 @@ import aiosqlite
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 _DATETIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
+_DATE_FORMAT = "%Y-%m-%d"
 
 
 async def connect(path: str | Path) -> aiosqlite.Connection:
@@ -68,3 +69,14 @@ def to_db_datetime(value: datetime) -> str:
 
 def from_db_datetime(value: str) -> datetime:
     return datetime.strptime(value, _DATETIME_FORMAT).replace(tzinfo=UTC)
+
+
+def to_db_date(value: date) -> str:
+    # datetime is a subclass of date: reject it so a timestamp is never stored as a calendar day.
+    if isinstance(value, datetime):
+        raise TypeError("Se esperaba una fecha (date), no un datetime")
+    return value.strftime(_DATE_FORMAT)
+
+
+def from_db_date(value: str) -> date:
+    return datetime.strptime(value, _DATE_FORMAT).date()

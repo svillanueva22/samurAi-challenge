@@ -64,7 +64,8 @@ class OrdersService:
             return SyncResult(upsert=upsert, stock_status=None)
 
         outcome = await self._stock_service.apply_order(order)
-        await self._orders.set_stock_status(order.id, outcome.stock_status)
+        # The date is computed in a later step; until then no order enters the queue.
+        await self._orders.set_sync_effects(order.id, outcome.stock_status, None)
         return SyncResult(upsert=upsert, stock_status=outcome.stock_status)
 
     async def list_orders(self, filters: OrderFilters, page: int, page_size: int) -> Page[Order]:

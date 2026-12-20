@@ -260,7 +260,15 @@ Una zona horaria inválida hace fallar el arranque.
    - `required_dispatch_date` lanza `ValueError` si `date_closed` no tiene zona horaria (igual que `to_db_datetime`). `OrdersService` no cambia en este paso: su constructor y `sync_order` quedan como estaban.
    - `FLEX_CUTOFF=14:00` se parsea a `time(14, 0)` con pydantic-settings (verificado). Los tests de la función cubren los casos de los fixtures 488 y 489 y el cambio de día en hora argentina.
    - El campo nuevo de `SyncResult` se agrega en el paso 3: si se agrega acá, `sync_order` deja de construirlo.
-2. **SQLite:** schema, `to_db_date` / `from_db_date`, `initial-test-data.sql` y los métodos nuevos del adapter (que se agregan a `OrdersPort` en este paso), con sus tests. `set_sync_effects` reemplaza a `set_stock_status`; hasta el paso 3, `sync_order` la llama con fecha `None`.
+2. ✅ **SQLite:** schema, `to_db_date` / `from_db_date`, `initial-test-data.sql` y los métodos nuevos del adapter (que se agregan a `OrdersPort` en este paso), con sus tests. `set_sync_effects` reemplaza a `set_stock_status`; hasta el paso 3, `sync_order` la llama con fecha `None`.
+   - `to_db_date` lanza `TypeError` si recibe un `datetime` (es subclase de `date`): así no se guarda un instante donde va un día.
+   - `_DISPATCH_QUEUE_CONDITION` es una constante del adapter con los mismos términos que el `WHERE` del índice. `mark_dispatched` y `remove_from_dispatch` comparten `_leave_queue`: `UPDATE` condicional y, si no toca filas, un `SELECT` distingue `NotFoundError` de `ConflictError`, todo dentro de `transaction()`.
+   - **Desvío:** `next_dispatch` usa `INDEXED BY idx_orders_dispatch_queue`. Sin estadísticas (la base se recrea en cada arranque y nunca corre `ANALYZE`), el planner elige `idx_orders_status` y ordena con `USE TEMP B-TREE FOR ORDER BY`. Con `ANALYZE` elegía el índice parcial por su cuenta. Con `INDEXED BY` el plan es `SEARCH orders USING INDEX idx_orders_dispatch_queue (required_dispatch_date>?)`, sin `TEMP B-TREE`. Los `UPDATE` de la cola van por PK, no lo necesitan. Decisión del usuario: `INDEXED BY` queda en el código con su comentario, pero el README no lo menciona ni habla de las limitaciones de SQLite o del reinicio; solo describe la complejidad del índice.
+   - `OrdersService.sync_order` llama a `set_sync_effects(order.id, stock_status, None)` y se adaptó la fixture de `test_orders_service.py`; no hay otro cambio en el servicio.
+   - Dataset (`initial-test-data.sql`): se agregaron las órdenes 109 a 113 (la base pasa de 8 a 13 órdenes) y se adaptaron las expectativas de paginación del listado (`total`, páginas y ids). Cola esperada, en orden: **109** (21/10, `date_closed` 18:01: la fecha gana aunque su `date_closed` es el más tardío), **101** y **104** (22/10, `date_closed` 10:05 y 13:01), **110** y **111** (23/10, mismo `date_closed`: desempata el `id`; 111 se inserta antes que 110). Fuera de la cola: 112 (despachada), 113 (sacada a mano), 103 (`cancelled` con fecha), 102 (`paid` sin fecha, `insufficient`); las tres con fecha tienen 19/10, así que serían las primeras si la condición las dejara entrar.
+   - Tests nuevos: `get_order` (con ítems y campos de despacho, con varios ítems, inexistente), `set_sync_effects` (escribe stock y fecha, fecha `None` queda `NULL`, con fecha previa no la pisa, inexistente), upsert que conserva los campos de despacho (despachada y sacada), `next_dispatch` (primera de la cola, cola vacía) y `mark_dispatched` / `remove_from_dispatch` (en la cola, un test por cada orden fuera de la cola con `ConflictError` sin escribir, inexistente). Por pedido del usuario, sin `parametrize`: un test escrito por caso. `to_db_date` / `from_db_date` en `test_database.py`.
+   - `EXPLAIN QUERY PLAN` verificado con un script descartable contra una base creada con `schema.sql`: usa el índice parcial y no arma `TEMP B-TREE`.
+
 3. **Servicio:** `SyncResult.required_dispatch_date`, el constructor nuevo de `OrdersService` (y su armado en `dependencies.py`), `sync_order` encola, `mark_dispatched` y `remove_from_dispatch`, con sus tests.
 4. **API:** `routes/dispatch.py` y su registro en la app.
 5. **Verificación manual y docs:** correr el mock y `fire`, y después recorrer la cola con `next` y `done`. Resultado esperado:
@@ -268,7 +276,7 @@ Una zona horaria inválida hace fallar el arranque.
    - **21/10:** 482, 483, 495, 486, 490, 492, 489, 493.
    - **Fuera de la cola:** 485 (`insufficient`: la 486 se llevó la última BOT-500), 487 (fulfillment), 484 (`confirmed`) y 491 (entró pagada y salió sola con la cancelación).
    - `EXPLAIN QUERY PLAN` de `next_dispatch` usa `idx_orders_dispatch_queue` sin `TEMP B-TREE`.
-   - README: estructura de la cola y complejidad de cada operación, regla de fecha y zona horaria, por qué `dispatched` no es un status de orden, qué entra y qué no.
+   - README: estructura de la cola y complejidad de cada operación (sin mencionar `INDEXED BY` ni las limitaciones de SQLite), regla de fecha y zona horaria, por qué `dispatched` no es un status de orden, qué entra y qué no.
 
 ## Para después (no entra en esta etapa)
 

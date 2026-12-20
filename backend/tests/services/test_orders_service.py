@@ -60,8 +60,8 @@ def marketplace_orders_port() -> AsyncMock:
 @pytest.fixture
 def orders_port() -> AsyncMock:
     port = AsyncMock(spec=OrdersPort)
-    # The real port's set_stock_status returns None.
-    port.set_stock_status.return_value = None
+    # The real port's set_sync_effects returns None.
+    port.set_sync_effects.return_value = None
     return port
 
 
