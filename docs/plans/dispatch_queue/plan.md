@@ -283,12 +283,21 @@ Una zona horaria inválida hace fallar el arranque.
 4. ✅ **API:** `routes/dispatch.py` y su registro en la app.
    - `GET /dispatch/next` declara `response_model=Order` y `responses={204: ...}`; con la cola vacía devuelve `Response(status_code=204)` (sin body ni `Content-Length` con contenido). `DELETE` usa `status_code=204` y devuelve `None`: FastAPI no escribe body en un 204. Las rutas no tienen lógica: los `404` y `409` salen del servicio y los mapean los handlers existentes.
    - Verificado con un script descartable (`TestClient` con lifespan): `next` en cola vacía da `204` con body vacío, `done` y `DELETE` de la orden 1 dan `404`, y `/openapi.json` lista `200` y `204` para `next`, `200` para `done` y `204` para `DELETE` (más el `422` de validación que agrega FastAPI). Sin tests de rutas, según la skill.
-5. **Verificación manual y docs:** correr el mock y `fire`, y después recorrer la cola con `next` y `done`. Resultado esperado:
+5. ✅ **Verificación manual y docs:** correr el mock y `fire`, y después recorrer la cola con `next` y `done`. Resultado esperado:
    - **20/10:** 494 (pagada el 19/10 a las 23:30 ART), 481, 488.
    - **21/10:** 482, 483, 495, 486, 490, 492, 489, 493.
    - **Fuera de la cola:** 485 (`insufficient`: la 486 se llevó la última BOT-500), 487 (fulfillment), 484 (`confirmed`) y 491 (entró pagada y salió sola con la cancelación).
    - `EXPLAIN QUERY PLAN` de `next_dispatch` usa `idx_orders_dispatch_queue` sin `TEMP B-TREE`.
    - README: estructura de la cola y complejidad de cada operación (sin mencionar `INDEXED BY` ni las limitaciones de SQLite), regla de fecha y zona horaria, por qué `dispatched` no es un status de orden, qué entra y qué no.
+
+   - ✅ Verificado con el mock en el puerto 8081 (copia de `meli-challenge-fixtures/`, con su propio `.cursor`) y la app en el 3001 con su propia base (los puertos por defecto estaban en uso). Los 23 POST respondieron 200.
+   - ✅ Orden de la cola, igual a lo esperado: 494 (20/10), 481 (20/10), 488 (20/10), 482, 483, 495, 486, 492, 489, 493 (todas 21/10). Con la 490 sacada a mano en el medio, `next` la saltea; sin sacarla, su lugar por `date_closed` (15:10Z) es entre la 486 y la 492. Al final, `next` da `204`.
+   - ✅ Fuera de la cola: 485 (`insufficient`), 487 (fulfillment) y 484 (`confirmed`) sin `required_dispatch_date`; 491 `cancelled` y `returned`, con fecha (20/10) pero fuera de la cola.
+   - ✅ Casos borde: `DELETE` de la 490 en la cola `204`; `done` de la 490 `409`; `done` de la 491 `409`; `DELETE` de la 491 `204`; `done` de la 487, 485, 484 y de un id inexistente `404`; `DELETE` de la 484 `404`; `DELETE` de la 494 ya despachada `409`; `done` repetido de la 494 `200` con el mismo `dispatched_at`; `DELETE` repetido de la 490 `204`.
+   - ✅ Stock sin cambios respecto de la Etapa 2: REM-NEG-M 5, REM-NEG-L 4, GOR-001 24, ZAP-42 0, ZAP-43 2, BOT-500 0 (antes y después de recorrer la cola).
+   - ✅ `EXPLAIN QUERY PLAN` de `next_dispatch` sobre la base de la corrida: `SEARCH orders USING INDEX idx_orders_dispatch_queue (required_dispatch_date>?)`, sin `TEMP B-TREE`.
+   - Observación del entorno: en Windows, con `MELI_API_URL=http://localhost:8081` cada `GET` a Meli tardaba unos 2 s (probablemente `localhost` resuelve primero a IPv6 y el mock escucha solo en IPv4). El worker se atrasaba respecto de `fire` y leía la 491 directamente `cancelled` (el riesgo conocido del mock), así que quedaba sin fecha y sin `returned`. Con `http://127.0.0.1:8081` no hay lag y la 491 entra y sale como se espera.
+   - ✅ README: tabla de etapas, variables nuevas, rutas con sus códigos, decisiones de la Etapa 3 (índice parcial, pertenencia deducida, regla de fecha y zona horaria, `dispatched` que no es status, qué entra y qué no, cancelación posterior al despacho, concurrencia), complejidad, alternativas, "Qué está flojo" y "Qué haría con un día más".
 
 ## Para después (no entra en esta etapa)
 
