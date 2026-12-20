@@ -33,6 +33,20 @@ async def transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
         await db.execute("COMMIT")
 
 
+@asynccontextmanager
+async def read_transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
+    # BEGIN (DEFERRED) no toma el lock de escritura. En WAL, todas las lecturas del
+    # bloque ven el mismo snapshot: por ejemplo, un COUNT y el SELECT de la página.
+    await db.execute("BEGIN")
+    try:
+        yield
+    except BaseException:
+        await db.execute("ROLLBACK")
+        raise
+    else:
+        await db.execute("COMMIT")
+
+
 async def reset_database(path: str | Path) -> None:
     """Borra la base y la crea de cero con el esquema. Se llama en cada arranque."""
     for suffix in ("", "-wal", "-shm"):
