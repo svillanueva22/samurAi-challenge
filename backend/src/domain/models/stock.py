@@ -5,7 +5,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from src.domain.models.alerts import Alert
 from src.domain.models.orders import OrderStockStatus
-from src.domain.models.publications import Publication
+from src.domain.models.publications import Listing, Publication
 
 
 class Product(BaseModel):
@@ -76,3 +76,14 @@ class SkuStock(BaseModel):
     stock: int = Field(ge=0)
     counted_at: AwareDatetime
     publications: list[Publication]
+
+
+class StockEntry(BaseModel):
+    """El stock de un SKU y dónde se vende, una entrada por publicación o variación."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sku: str
+    stock: int = Field(ge=0)
+    counted_at: AwareDatetime
+    listings: list[Listing]

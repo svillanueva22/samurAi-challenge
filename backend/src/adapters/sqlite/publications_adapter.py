@@ -42,12 +42,13 @@ class SqlitePublicationsAdapter(PublicationsPort):
             )
             await self._db.executemany(
                 "INSERT INTO variations (publication_id, marketplace_variation_id, product_id,"
-                " status, paused_reason) VALUES (?, ?, ?, ?, ?)",
+                " label, status, paused_reason) VALUES (?, ?, ?, ?, ?, ?)",
                 [
                     (
                         p.id,
                         v.marketplace_variation_id,
                         product_ids[v.sku] if v.sku else None,
+                        v.label,
                         v.status.value,
                         v.paused_reason.value if v.paused_reason else None,
                     )
@@ -57,14 +58,20 @@ class SqlitePublicationsAdapter(PublicationsPort):
             )
 
     async def find_by_sku(self, sku: str) -> list[Publication]:
+        return await self.find_by_skus([sku])
+
+    async def find_by_skus(self, skus: list[str]) -> list[Publication]:
+        if not skus:
+            return []
+        placeholders = ", ".join("?" for _ in skus)
         # A single snapshot: publications and their variations must be consistent.
         async with read_transaction(self._db):
             cursor = await self._db.execute(
                 f"SELECT {_PUBLICATION_COLUMNS} FROM publications WHERE id IN ("
                 "   SELECT v.publication_id FROM variations v"
-                "   JOIN products p ON p.id = v.product_id WHERE p.sku = ?"
+                f"   JOIN products p ON p.id = v.product_id WHERE p.sku IN ({placeholders})"
                 ") ORDER BY id",
-                (sku,),
+                skus,
             )
             rows = await cursor.fetchall()
             variations_by_publication = await self._find_variations([row["id"] for row in rows])
@@ -130,7 +137,8 @@ class SqlitePublicationsAdapter(PublicationsPort):
             return {}
         placeholders = ", ".join("?" for _ in publication_ids)
         cursor = await self._db.execute(
-            "SELECT v.publication_id, v.marketplace_variation_id, p.sku, v.status, v.paused_reason"
+            "SELECT v.publication_id, v.marketplace_variation_id, p.sku, v.label, v.status,"
+            " v.paused_reason"
             " FROM variations v LEFT JOIN products p ON p.id = v.product_id"
             f" WHERE v.publication_id IN ({placeholders}) ORDER BY v.id",
             publication_ids,
@@ -141,6 +149,7 @@ class SqlitePublicationsAdapter(PublicationsPort):
                 Variation(
                     marketplace_variation_id=row["marketplace_variation_id"],
                     sku=row["sku"],
+                    label=row["label"],
                     status=row["status"],
                     paused_reason=row["paused_reason"],
                 )

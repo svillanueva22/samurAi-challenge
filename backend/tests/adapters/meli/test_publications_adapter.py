@@ -35,12 +35,14 @@ async def test_get_publication_when_publication_has_variations_returns_publicati
             Variation(
                 marketplace_variation_id=111001,
                 sku="REM-NEG-M",
+                label="Negro / M",
                 status=VariationStatus.ACTIVE,
                 paused_reason=None,
             ),
             Variation(
                 marketplace_variation_id=111002,
                 sku="REM-NEG-L",
+                label="Negro / L",
                 status=VariationStatus.ACTIVE,
                 paused_reason=None,
             ),
@@ -71,6 +73,7 @@ async def test_get_publication_when_publication_has_no_variations_returns_public
             Variation(
                 marketplace_variation_id=None,
                 sku="GOR-001",
+                label=None,
                 status=VariationStatus.ACTIVE,
                 paused_reason=None,
             ),
@@ -123,12 +126,14 @@ async def test_list_publications_when_catalog_has_publications_returns_all_publi
                 Variation(
                     marketplace_variation_id=111001,
                     sku="REM-NEG-M",
+                    label="Negro / M",
                     status=VariationStatus.ACTIVE,
                     paused_reason=None,
                 ),
                 Variation(
                     marketplace_variation_id=111002,
                     sku="REM-NEG-L",
+                    label="Negro / L",
                     status=VariationStatus.ACTIVE,
                     paused_reason=None,
                 ),
@@ -143,6 +148,7 @@ async def test_list_publications_when_catalog_has_publications_returns_all_publi
                 Variation(
                     marketplace_variation_id=None,
                     sku="GOR-001",
+                    label=None,
                     status=VariationStatus.ACTIVE,
                     paused_reason=None,
                 ),

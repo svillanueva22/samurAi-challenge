@@ -6,6 +6,7 @@ import pytest
 from src.adapters.sqlite.stock_adapter import SqliteStockAdapter
 from src.domain.models.stock import MovementKind, Product, StockMovement
 from src.shared.exceptions import ConflictError, NotFoundError
+from src.shared.pagination import Page
 from tests.adapters.sqlite.conftest import count_rows, count_rows_where
 
 PRODUCTS_TABLE = "products"
@@ -20,6 +21,10 @@ REM_NEG_L = Product(sku="REM-NEG-L", stock=4, counted_at=COUNTED_AT)
 GOR_001 = Product(sku="GOR-001", stock=24, counted_at=COUNTED_AT)
 ZAP_42 = Product(sku="ZAP-42", stock=0, counted_at=COUNTED_AT)
 ZAP_43 = Product(sku="ZAP-43", stock=2, counted_at=ZAP_43_COUNTED_AT)
+BOT_500 = Product(sku="BOT-500", stock=3, counted_at=COUNTED_AT)
+ACC_001 = Product(sku="ACC-001", stock=0, counted_at=COUNTED_AT)
+PRODUCTS_TOTAL = 7
+PAGE_SIZE = 2
 
 # Product ids in initial-test-data.sql (stock_movements references products by id).
 REM_NEG_M_ID = 4
@@ -54,7 +59,7 @@ async def test_create_products_when_skus_are_new_stores_them(adapter, db):
         Product(sku="[NEW_SKU_A]", stock=7, counted_at=_utc(8, 0)),
         Product(sku="[NEW_SKU_B]", stock=0, counted_at=_utc(8, 30)),
     ]
-    PRODUCTS_BEFORE = 6
+    PRODUCTS_BEFORE = PRODUCTS_TOTAL
 
     # 2. Act
     await adapter.create_products(PRODUCTS)
@@ -105,6 +110,62 @@ async def test_find_products_when_no_skus_are_given_returns_empty_dict(adapter):
 
     # 3. Assert
     assert result == {}
+
+
+# --- list_products -----------------------------------------------------------
+# No filters: the four unfiltered pagination scenarios apply.
+# Order: ACC-001, ZAP-42, ZAP-43, BOT-500, REM-NEG-L, REM-NEG-M, GOR-001.
+
+
+async def test_list_products_when_there_are_no_products_returns_empty_page(empty_connection):
+    # 1. Arrange
+    adapter = SqliteStockAdapter(empty_connection)
+    EXPECTED = Page[Product](items=[], total=0, page=1, page_size=PAGE_SIZE)
+
+    # 2. Act
+    result = await adapter.list_products(1, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_products_when_first_page_returns_out_of_stock_first_then_by_sku(adapter):
+    # 1. Arrange
+    # ACC-001 and ZAP-42 tie at 0: the SKU breaks the tie although ACC-001 has the higher id.
+    EXPECTED = Page[Product](
+        items=[ACC_001, ZAP_42], total=PRODUCTS_TOTAL, page=1, page_size=PAGE_SIZE
+    )
+
+    # 2. Act
+    result = await adapter.list_products(1, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_products_when_second_page_returns_next_products_by_stock(adapter):
+    # 1. Arrange
+    EXPECTED = Page[Product](
+        items=[ZAP_43, BOT_500], total=PRODUCTS_TOTAL, page=2, page_size=PAGE_SIZE
+    )
+
+    # 2. Act
+    result = await adapter.list_products(2, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_list_products_when_page_is_out_of_range_returns_last_page(adapter):
+    # 1. Arrange
+    OUT_OF_RANGE_PAGE = 99
+    EXPECTED = Page[Product](items=[GOR_001], total=PRODUCTS_TOTAL, page=4, page_size=PAGE_SIZE)
+
+    # 2. Act
+    result = await adapter.list_products(OUT_OF_RANGE_PAGE, PAGE_SIZE)
+
+    # 3. Assert
+    assert result == EXPECTED
 
 
 # --- get_product -------------------------------------------------------------

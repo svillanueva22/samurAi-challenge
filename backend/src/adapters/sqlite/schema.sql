@@ -104,6 +104,7 @@ CREATE TABLE variations (
     publication_id           TEXT    NOT NULL REFERENCES publications (id),
     marketplace_variation_id INTEGER,              -- NULL in the synthetic variation
     product_id               INTEGER REFERENCES products (id),  -- NULL = not tracked in stock
+    label                    TEXT,                 -- e.g. "Negro / M"; NULL in the synthetic variation
     status                   TEXT    NOT NULL CHECK (status IN ('active', 'paused')),
     paused_reason            TEXT    CHECK (paused_reason IN ('out_of_stock'))
 );

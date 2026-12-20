@@ -2,10 +2,16 @@ import sqlite3
 
 import aiosqlite
 
-from src.adapters.sqlite.database import from_db_datetime, to_db_datetime, transaction
+from src.adapters.sqlite.database import (
+    from_db_datetime,
+    read_transaction,
+    to_db_datetime,
+    transaction,
+)
 from src.domain.models.stock import MovementKind, Product, StockMovement
 from src.domain.ports.stock_port import StockPort
 from src.shared.exceptions import ConflictError, NotFoundError
+from src.shared.pagination import Page, last_page
 
 _PRODUCT_COLUMNS = "sku, stock, counted_at"
 
@@ -29,6 +35,28 @@ class SqliteStockAdapter(StockPort):
             f"SELECT {_PRODUCT_COLUMNS} FROM products WHERE sku IN ({placeholders})", skus
         )
         return {row["sku"]: _to_product(row) for row in await cursor.fetchall()}
+
+    async def list_products(self, page: int, page_size: int) -> Page[Product]:
+        # A single snapshot: the total and the page must be consistent with each other.
+        async with read_transaction(self._db):
+            cursor = await self._db.execute("SELECT COUNT(*) FROM products")
+            total = (await cursor.fetchone())[0]
+
+            # Clamp: an out-of-range page returns the last one.
+            effective_page = min(page, last_page(total, page_size))
+
+            cursor = await self._db.execute(
+                f"SELECT {_PRODUCT_COLUMNS} FROM products ORDER BY stock, sku LIMIT ? OFFSET ?",
+                (page_size, (effective_page - 1) * page_size),
+            )
+            rows = await cursor.fetchall()
+
+        return Page[Product](
+            items=[_to_product(row) for row in rows],
+            total=total,
+            page=effective_page,
+            page_size=page_size,
+        )
 
     async def get_product(self, sku: str) -> Product:
         cursor = await self._db.execute(

@@ -9,6 +9,7 @@ from src.domain.models.stock import (
     MovementKind,
     Product,
     SkuStock,
+    StockEntry,
     StockMovement,
     StockOutcome,
 )
@@ -17,6 +18,7 @@ from src.domain.ports.warehouse_stock_port import WarehouseStockPort
 from src.services.alerts_service import AlertsService
 from src.services.publications_service import PublicationsService
 from src.shared.exceptions import ConflictError, InvalidExternalResponseError
+from src.shared.pagination import Page
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +94,27 @@ class StockService:
             stock=product.stock,
             counted_at=product.counted_at,
             publications=publications,
+        )
+
+    async def list_stock(self, page: int, page_size: int) -> Page[StockEntry]:
+        """Los SKUs por stock ascendente (los que no tienen, primero) y dónde se vende cada uno."""
+        products = await self._stock.list_products(page, page_size)
+        listings = await self._publications_service.find_listings(
+            [product.sku for product in products.items]
+        )
+        return Page[StockEntry](
+            items=[
+                StockEntry(
+                    sku=product.sku,
+                    stock=product.stock,
+                    counted_at=product.counted_at,
+                    listings=listings[product.sku],
+                )
+                for product in products.items
+            ],
+            total=products.total,
+            page=products.page,
+            page_size=products.page_size,
         )
 
     # --- paid ------------------------------------------------------------------------------
