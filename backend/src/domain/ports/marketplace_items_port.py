@@ -1,0 +1,16 @@
+from abc import ABC, abstractmethod
+
+from src.domain.models.items import Item
+
+
+class MarketplaceItemsPort(ABC):
+    """Publicaciones del vendedor en el marketplace.
+
+    Errores:
+        NotFoundError: la publicación no existe.
+        ExternalAPIError: error transitorio (5xx, 429, timeout, red); se puede reintentar.
+        InvalidExternalResponseError: error permanente (otro 4xx, payload inválido).
+    """
+
+    @abstractmethod
+    async def get_item(self, item_id: str) -> Item: ...

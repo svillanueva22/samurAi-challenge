@@ -3,13 +3,19 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.shared.exceptions import AppError, ExternalAPIError, NotFoundError
+from src.shared.exceptions import (
+    AppError,
+    ExternalAPIError,
+    InvalidExternalResponseError,
+    NotFoundError,
+)
 
 logger = logging.getLogger(__name__)
 
 _STATUS_BY_ERROR: dict[type[AppError], int] = {
     NotFoundError: 404,
     ExternalAPIError: 502,
+    InvalidExternalResponseError: 502,
 }
 
 
