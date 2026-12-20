@@ -57,7 +57,9 @@ class SqliteAlertsAdapter(AlertsPort):
     async def list_alerts(self, filters: AlertFilters, page: int, page_size: int) -> Page[Alert]:
         where = ""
         if filters.resolved is not None:
-            where = "WHERE resolved_at IS NOT NULL" if filters.resolved else "WHERE resolved_at IS NULL"
+            where = (
+                "WHERE resolved_at IS NOT NULL" if filters.resolved else "WHERE resolved_at IS NULL"
+            )
 
         # A single snapshot: the total and the page must be consistent with each other.
         async with read_transaction(self._db):

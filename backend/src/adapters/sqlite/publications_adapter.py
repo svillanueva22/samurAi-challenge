@@ -29,8 +29,7 @@ class SqlitePublicationsAdapter(PublicationsPort):
                     raise NotFoundError(f"No existe el SKU {sku}")
 
             await self._db.executemany(
-                "INSERT INTO publications (id, title, status, paused_reason)"
-                " VALUES (?, ?, ?, ?)",
+                "INSERT INTO publications (id, title, status, paused_reason) VALUES (?, ?, ?, ?)",
                 [
                     (
                         p.id,
@@ -113,8 +112,7 @@ class SqlitePublicationsAdapter(PublicationsPort):
             effective_page = min(page, last_page(total, page_size))
 
             cursor = await self._db.execute(
-                f"SELECT {_PUBLICATION_COLUMNS} FROM publications"
-                " ORDER BY id LIMIT ? OFFSET ?",
+                f"SELECT {_PUBLICATION_COLUMNS} FROM publications ORDER BY id LIMIT ? OFFSET ?",
                 (page_size, (effective_page - 1) * page_size),
             )
             rows = await cursor.fetchall()

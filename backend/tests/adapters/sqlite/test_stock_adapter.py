@@ -31,8 +31,12 @@ def _utc(hour: int, minute: int) -> datetime:
     return datetime(2026, 10, 20, hour, minute, tzinfo=UTC)
 
 
-def _movement(order_id: int, sku: str, kind: MovementKind, quantity: int, created_at: datetime) -> StockMovement:
-    return StockMovement(order_id=order_id, sku=sku, kind=kind, quantity=quantity, created_at=created_at)
+def _movement(
+    order_id: int, sku: str, kind: MovementKind, quantity: int, created_at: datetime
+) -> StockMovement:
+    return StockMovement(
+        order_id=order_id, sku=sku, kind=kind, quantity=quantity, created_at=created_at
+    )
 
 
 @pytest.fixture
@@ -56,14 +60,24 @@ async def test_create_products_when_skus_are_new_stores_them(adapter, db):
 
     # 3. Assert
     assert count_rows(db, PRODUCTS_TABLE) == PRODUCTS_BEFORE + len(PRODUCTS)
-    assert count_rows_where(
-        db, PRODUCTS_TABLE, "sku = ? AND stock = ? AND counted_at = ?",
-        ("[NEW_SKU_A]", 7, "2026-10-20T08:00:00.000000Z"),
-    ) == 1
-    assert count_rows_where(
-        db, PRODUCTS_TABLE, "sku = ? AND stock = ? AND counted_at = ?",
-        ("[NEW_SKU_B]", 0, "2026-10-20T08:30:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            PRODUCTS_TABLE,
+            "sku = ? AND stock = ? AND counted_at = ?",
+            ("[NEW_SKU_A]", 7, "2026-10-20T08:00:00.000000Z"),
+        )
+        == 1
+    )
+    assert (
+        count_rows_where(
+            db,
+            PRODUCTS_TABLE,
+            "sku = ? AND stock = ? AND counted_at = ?",
+            ("[NEW_SKU_B]", 0, "2026-10-20T08:30:00.000000Z"),
+        )
+        == 1
+    )
 
 
 # --- find_products -----------------------------------------------------------
@@ -168,16 +182,24 @@ async def test_record_movements_when_stock_matches_updates_stock_and_inserts_mov
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("REM-NEG-L", 3)) == 1
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("ZAP-43", 0)) == 1
     assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID,)) == 2
-    assert count_rows_where(
-        db, STOCK_MOVEMENTS_TABLE,
-        "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
-        (ORDER_ID, REM_NEG_L_ID, "sale", 1, "2026-10-20T18:00:00.000000Z"),
-    ) == 1
-    assert count_rows_where(
-        db, STOCK_MOVEMENTS_TABLE,
-        "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
-        (ORDER_ID, ZAP_43_ID, "sale", 2, "2026-10-20T18:00:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            STOCK_MOVEMENTS_TABLE,
+            "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
+            (ORDER_ID, REM_NEG_L_ID, "sale", 1, "2026-10-20T18:00:00.000000Z"),
+        )
+        == 1
+    )
+    assert (
+        count_rows_where(
+            db,
+            STOCK_MOVEMENTS_TABLE,
+            "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
+            (ORDER_ID, ZAP_43_ID, "sale", 2, "2026-10-20T18:00:00.000000Z"),
+        )
+        == 1
+    )
 
 
 async def test_record_movements_when_sale_and_return_share_a_sku_applies_the_net_delta(adapter, db):
@@ -197,19 +219,29 @@ async def test_record_movements_when_sale_and_return_share_a_sku_applies_the_net
     assert result == EXPECTED
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("GOR-001", 22)) == 1
     assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID,)) == 2
-    assert count_rows_where(
-        db, STOCK_MOVEMENTS_TABLE,
-        "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
-        (ORDER_ID, GOR_001_ID, "sale", 3, "2026-10-20T18:00:00.000000Z"),
-    ) == 1
-    assert count_rows_where(
-        db, STOCK_MOVEMENTS_TABLE,
-        "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
-        (ORDER_ID, GOR_001_ID, "return", 1, "2026-10-20T18:05:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            STOCK_MOVEMENTS_TABLE,
+            "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
+            (ORDER_ID, GOR_001_ID, "sale", 3, "2026-10-20T18:00:00.000000Z"),
+        )
+        == 1
+    )
+    assert (
+        count_rows_where(
+            db,
+            STOCK_MOVEMENTS_TABLE,
+            "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
+            (ORDER_ID, GOR_001_ID, "return", 1, "2026-10-20T18:05:00.000000Z"),
+        )
+        == 1
+    )
 
 
-async def test_record_movements_when_a_stock_changed_raises_conflict_error_and_writes_nothing(adapter, db):
+async def test_record_movements_when_a_stock_changed_raises_conflict_error_and_writes_nothing(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID = 107
     MOVEMENTS = [
@@ -228,7 +260,9 @@ async def test_record_movements_when_a_stock_changed_raises_conflict_error_and_w
     assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID,)) == 0
 
 
-async def test_record_movements_when_movement_already_exists_raises_conflict_error_and_writes_nothing(adapter, db):
+async def test_record_movements_when_movement_already_exists_raises_conflict_error_and_writes_nothing(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID_WITH_SALE = 101
     MOVEMENTS = [_movement(ORDER_ID_WITH_SALE, "REM-NEG-M", MovementKind.SALE, 1, _utc(18, 0))]
@@ -241,14 +275,20 @@ async def test_record_movements_when_movement_already_exists_raises_conflict_err
     # The stock update that preceded the failed insert was rolled back.
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("REM-NEG-M", 5)) == 1
     assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID_WITH_SALE,)) == 1
-    assert count_rows_where(
-        db, STOCK_MOVEMENTS_TABLE,
-        "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
-        (ORDER_ID_WITH_SALE, REM_NEG_M_ID, "sale", 2, "2026-10-20T10:05:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            STOCK_MOVEMENTS_TABLE,
+            "order_id = ? AND product_id = ? AND kind = ? AND quantity = ? AND created_at = ?",
+            (ORDER_ID_WITH_SALE, REM_NEG_M_ID, "sale", 2, "2026-10-20T10:05:00.000000Z"),
+        )
+        == 1
+    )
 
 
-async def test_record_movements_when_sku_does_not_exist_raises_not_found_error_and_writes_nothing(adapter, db):
+async def test_record_movements_when_sku_does_not_exist_raises_not_found_error_and_writes_nothing(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID = 107
     MOVEMENTS = [
@@ -265,14 +305,16 @@ async def test_record_movements_when_sku_does_not_exist_raises_not_found_error_a
     assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID,)) == 0
 
 
-async def test_record_movements_when_sku_is_missing_from_expected_stock_raises_value_error(adapter, db):
+async def test_record_movements_when_sku_is_missing_from_expected_stock_raises_value_error(
+    adapter, db
+):
     # 1. Arrange
     ORDER_ID = 107
     MOVEMENTS = [_movement(ORDER_ID, "REM-NEG-L", MovementKind.SALE, 1, _utc(18, 0))]
     EXPECTED_STOCK: dict[str, int] = {}
 
     # 2. Act / 3. Assert
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Falta el stock esperado del SKU REM-NEG-L"):
         await adapter.record_movements(MOVEMENTS, EXPECTED_STOCK)
 
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("REM-NEG-L", 4)) == 1

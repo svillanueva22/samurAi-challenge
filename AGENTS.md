@@ -14,6 +14,7 @@ Desafío técnico de `ENUNCIADO.md`: un mini panel de vendedor de Mercado Libre.
 
 ```bash
 cd backend && pytest                    # todos los tests; la venv está en backend/.venv
+cd backend && ruff check --fix . && ruff format .   # lint y formato; tienen que quedar limpios
 cd backend && uvicorn main:app --port 3000
 python meli-challenge-fixtures/mock_meli.py serve
 ```

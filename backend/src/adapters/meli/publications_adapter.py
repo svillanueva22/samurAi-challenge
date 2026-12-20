@@ -24,7 +24,9 @@ class MeliPublicationsAdapter(MarketplacePublicationsPort):
     async def list_publications(self) -> list[Publication]:
         payload = await get_json(self._http, "/items")
         if not isinstance(payload, list):
-            raise InvalidExternalResponseError("El catálogo de Meli no es una lista de publicaciones")
+            raise InvalidExternalResponseError(
+                "El catálogo de Meli no es una lista de publicaciones"
+            )
         try:
             return [MeliItem.model_validate(item).to_domain() for item in payload]
         except ValidationError as exc:

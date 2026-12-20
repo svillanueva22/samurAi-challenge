@@ -6,11 +6,11 @@ Servicio que recibe notificaciones de Mercado Libre por webhook, mantiene el est
 |---|---|
 | 1. Ingesta de órdenes | ✅ Hecha |
 | 2. Stock compartido entre publicaciones | ✅ Hecha |
-| 3. Cola de despacho | Pendiente |
+| 3. Cola de despacho | ✅ Hecha |
 | 4. Tests, README y `PROMPTS.md` | Este README y los tests crecen con cada etapa |
 | 5. Front (opcional) | Pendiente |
 
-Stack: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx.
+Stack: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx. Lint y formato con ruff.
 
 ## Cómo correrlo
 
@@ -34,11 +34,13 @@ cp .env.example .env               # PowerShell: Copy-Item .env.example .env
 | Variable | Default | Para qué |
 |---|---|---|
 | `SELLER_ID` | — (obligatoria) | El vendedor. Se ignoran las notificaciones de otro `user_id`. |
-| `MELI_API_URL` | `http://localhost:8080` | La API de Meli (el mock). |
+| `MELI_API_URL` | `http://127.0.0.1:8080` | La API de Meli (el mock). Va `127.0.0.1` y no `localhost`: en Windows, `localhost` prueba primero IPv6 y el mock solo escucha en IPv4, así que cada llamada al mock se demora. |
 | `MELI_TIMEOUT_SECONDS` | `5` | Timeout de cada request a Meli. |
 | `DB_PATH` | `meli.db` | Archivo SQLite. Se recrea en cada arranque. |
 | `ITEMS_FILE_PATH` | `../meli-challenge-fixtures/items.json` | Catálogo de publicaciones que se carga al arrancar. Relativo a `backend/`. |
 | `STOCK_FILE_PATH` | `../meli-challenge-fixtures/stock.json` | Conteo del depósito que se carga al arrancar. Relativo a `backend/`. |
+| `DISPATCH_TIMEZONE` | `America/Argentina/Buenos_Aires` | Zona horaria con la que se calcula la fecha límite de despacho. Una zona inválida hace fallar el arranque. |
+| `FLEX_CUTOFF` | `14:00` | Hora de corte de `self_service`: antes del corte se despacha el mismo día, desde el corte, al día siguiente. |
 | `WORKER_POLL_INTERVAL_SECONDS` | `1` | Cada cuánto el worker revisa la cola si nadie lo despierta. |
 | `NOTIFICATION_MAX_ATTEMPTS` | `5` | Intentos antes de dar una notificación por fallida. |
 | `NOTIFICATION_RETRY_BASE_SECONDS` | `2` | Base del backoff exponencial. |
@@ -68,15 +70,27 @@ cd backend && pytest
 
 Corren contra un SQLite real (un archivo temporal nuevo por test, creado con el `schema.sql` de producción) y contra la API de Meli simulada con respx. No hace falta levantar el mock.
 
+### Lint y formato
+
+```bash
+cd backend && ruff check . && ruff format --check .   # verificar
+cd backend && ruff check --fix . && ruff format .     # corregir
+```
+
+La configuración está en `backend/pyproject.toml` (`[tool.ruff]`): líneas de 100 caracteres y reglas de pycodestyle, pyflakes, isort, bugbear, pyupgrade, naming, datetimes sin zona, async y pytest, entre otras.
+
 ## API
 
 | Método | Ruta | Qué hace |
 |---|---|---|
 | `POST` | `/webhooks/meli` | Recibe una notificación de Meli, la encola y responde `200 {"result": "enqueued" \| "duplicate" \| "ignored"}`. Un body inválido da 422. |
-| `GET` | `/orders` | Lista las órdenes, filtrables por `status` y `logistic_type`, de la más nueva a la más vieja, con sus ítems y su `stock_status`. |
+| `GET` | `/orders` | Lista las órdenes, filtrables por `status` y `logistic_type`, de la más nueva a la más vieja, con sus ítems, su `stock_status` y sus campos de despacho (`required_dispatch_date`, `dispatched_at`, `dispatch_removed_at`). |
 | `GET` | `/stock/{sku}` | Stock actual del SKU y las publicaciones que lo venden, con todas sus variaciones. 404 si el SKU no existe. |
 | `GET` | `/items` | Las publicaciones con su estado y el de sus variaciones, ordenadas por id. |
 | `GET` | `/alerts` | Las órdenes pagas que no se pudieron cumplir por falta de stock, de la más nueva a la más vieja. Filtrable por `resolved`. |
+| `GET` | `/dispatch/next` | La próxima orden a preparar. `200` con la orden, o `204` si la cola está vacía. No la saca de la cola. |
+| `POST` | `/dispatch/{id}/done` | Marca la orden como despachada. `200` con la orden; `200` también si ya estaba despachada (idempotente); `404` si no existe o nunca entró a la cola; `409` si el vendedor la sacó de la cola o Meli ya la canceló. |
+| `DELETE` | `/dispatch/{id}` | El vendedor saca la orden de la cola. `204`; `204` también si ya estaba sacada o cancelada (idempotente); `404` si no existe o nunca entró a la cola; `409` si ya está despachada. |
 | `GET` | `/health` | Chequea que el servicio y la base respondan. |
 
 ### Paginación
@@ -193,13 +207,63 @@ El detalle de la implementación de cada feature está en los planes de [`docs/p
 - **Se pausan variaciones, no publicaciones enteras.** Cuando un SKU llega a 0 se pausan sus variaciones, y una publicación se pausa solo si no le queda ninguna variación activa. ZAP-42 en 0 pausa entera la MLA1100000006, que solo vende ZAP-42, pero la MLA1100000005 sigue activa vendiendo ZAP-43.
 - **Solo se reactiva lo que pausamos nosotros.** Las pausas guardan el motivo (`out_of_stock`). Al volver el stock se reactiva solo lo pausado por ese motivo. Una publicación cerrada, en revisión o pausada a mano no se toca.
 - **Las pausas son solo locales.** En producción, pausar o reactivar es un `PUT /items/{id}` a Meli. El mock no tiene endpoints de escritura, así que el estado vive en nuestra base.
-- **Riesgo conocido con el mock:** el mock responde cada orden según el `sent` de la última notificación disparada, no el de la que se está procesando. Si el worker se atrasa respecto de `fire`, puede leer la 2000006523491 directamente como `cancelled` sin haberla visto `paid`. En ese caso no hay stock que devolver, y el resultado final es el mismo. Despertar al worker apenas se encola minimiza el lag.
+- **Riesgo conocido con el mock:** el mock responde cada orden según el `sent` de la última notificación disparada, no el de la que se está procesando. Si el worker se atrasa respecto de `fire`, puede leer la 2000006523491 directamente como `cancelled` sin haberla visto `paid`. En ese caso no hay stock que devolver, y la orden nunca entra a la cola de despacho (`POST /dispatch/{id}/done` da `404` en lugar de `409`). Despertar al worker apenas se encola minimiza el lag. Con la 2000006523491 el margen es chico: sus dos notificaciones salen una detrás de la otra, a 0,2 s, así que cualquier demora del worker mayor a eso la hace leer `cancelled`. `MELI_API_URL` con `localhost` en Windows suma esa demora (ver la tabla de variables); con `--delay` más alto en `fire` desaparece.
+
+### Cola de despacho (Etapa 3)
+
+- **La cola es un índice parcial sobre `orders`, no una tabla ni una estructura en memoria.** Es un B-tree sobre `(required_dispatch_date, date_closed, id)` con el `WHERE` de pertenencia a la cola, así que ya está ordenado como la cola: la primera entrada del índice es la próxima orden. Funciona como un conjunto ordenado que mantiene SQLite dentro de la misma transacción que cada escritura.
+- **La pertenencia se deduce, no se guarda.** Una orden está en la cola si `status = paid`, tiene `required_dispatch_date` y no tiene `dispatched_at` ni `dispatch_removed_at`. No hay un `dispatch_status` ni una tabla aparte, porque repetirían lo que ya dicen `status` y las fechas. Una orden cancelada por Meli sale sola, sin ninguna escritura extra.
+- **Regla de la fecha límite (`required_dispatch_date`).** Se calcula con el `logistic_type` y la hora argentina de `date_closed`, en días corridos (sin fines de semana ni feriados):
+  - `self_service`: si la hora local es anterior a las 14:00, el mismo día; desde las 14:00 inclusive, el día siguiente.
+  - `cross_docking` y `drop_off`: el día siguiente al día local del pago.
+  - **La zona horaria importa.** Meli manda `-04:00`, no el offset argentino (`-03:00`). La 2000006523489 se pagó a las `13:05-04:00` (14:05 en Argentina): sale mañana. La 2000006523488 a las `12:50-04:00` (13:50 en Argentina): sale hoy. Leer la hora tal cual llega, o en UTC, da mal las dos. Lo mismo pasa con un pago a las 23:30 `-04:00`, que en Argentina ya es el día siguiente.
+  - `required_dispatch_date` es un día del calendario argentino (`YYYY-MM-DD`), no un instante, y no se recalcula: se escribe una sola vez, así que una versión nueva de la orden no la mueve.
+- **`dispatched` no es un status de orden.** El `status` es lo que informa Meli y nunca lo escribimos. Despachar cambia el envío en Meli, no la orden, y sacar una orden de la cola es una decisión del vendedor. Esos dos hechos son nuestros (`dispatched_at`, `dispatch_removed_at`) y el upsert no los toca, igual que `stock_status`: si llega una versión nueva de la orden como `paid`, no vuelve a la cola una orden despachada o sacada a mano.
+- **`DELETE /dispatch/{id}` no toca el `status` ni el stock.** Solo marca `dispatch_removed_at`. Si después Meli cancela la orden, la cancelación llega por notificación y devuelve el stock como en la Etapa 2.
+- **Qué entra a la cola y qué no.** Entra una orden `paid` que sale del depósito del vendedor (`self_service`, `cross_docking` o `drop_off`) y cuyo stock está resuelto (`deducted`, `untracked` o `counted_in_snapshot`).
+  - No entran las de **fulfillment** (salen del depósito de Meli) ni las que no tienen **envío** (`logistic_type` vacío).
+  - No entran las de **stock insuficiente**: ya tienen una alerta. Si una versión nueva de la orden encuentra stock, entra en ese momento, con la fecha calculada desde el pago (puede entrar ya vencida).
+  - Una orden `confirmed` (pendiente de pago) no entra hasta que se paga.
+- **Cancelar una orden ya despachada** devuelve el stock, igual que en la Etapa 2. `dispatched_at` queda como estaba.
+- **Orden de la cola:** fecha límite, después `date_closed` más antigua y, por último, `id`, para que el orden sea determinista.
+- **Concurrencia.** Despachar y sacar son `UPDATE`s condicionales con el mismo `WHERE` de la cola, dentro de una transacción. Si otra escritura sacó la orden de la cola entre la lectura y el `UPDATE`, el servicio relee una vez y reaplica las reglas (un `done` simultáneo termina en el camino idempotente).
+
+**Complejidad** (con `n` órdenes en la cola):
+
+| Operación | Costo | Por qué |
+|---|---|---|
+| `GET /dispatch/next` | O(log n) | Busca la primera entrada del índice; no ordena. |
+| Encolar (`sync_order`) | O(log n) | `UPDATE` por PK más la inserción en el índice. |
+| `done` / `DELETE` / cancelación de Meli | O(log n) | `UPDATE` por PK más el borrado en el índice. Sacar del medio cuesta lo mismo que sacar la primera. |
+| Recorrer la cola en orden | O(log n + k) | Recorre el índice, que ya está ordenado (`k` = órdenes que se leen). |
+
+**Alternativas comparadas** (`k` las que se leen):
+
+| Estructura | `next` | Encolar | Sacar del medio | Recorrer en orden |
+|---|---|---|---|---|
+| **Índice parcial B-tree en SQLite (elegida)** | O(log n) | O(log n) | O(log n) | O(log n + k) |
+| Heap binario (`heapq`) | O(1) | O(log n) | O(n): hay que buscarla | O(n log n): ordenar una copia |
+| Heap + mapa de posiciones | O(1) | O(log n) | O(log n) | O(n log n) |
+| Heap con borrado perezoso (lápidas) | O(log n) amortizado | O(log n) | O(1) marcar, y se paga al hacer `pop` | O(n log n) |
+| Lista ordenada (`bisect`) | O(1) | O(n): desplaza | O(n) | O(k) |
+| Árbol balanceado en memoria (`SortedList`) | O(log n) | O(log n) | O(log n) | O(log n + k) |
+| `ORDER BY` sin índice | O(n log n) | O(1) | O(1) | O(n log n) |
+
+- **El heap no sirve para esta cola.** Hay que sacar órdenes del medio (`DELETE` y cancelaciones) y el heap solo es eficiente con el mínimo. Con un mapa de posiciones se logra O(log n), y con lápidas la memoria crece con lo borrado. Además no recorre en orden, y un front necesita ver la cola ordenada.
+- **El B-tree es un árbol balanceado:** la misma complejidad que un `SortedList` en memoria, con un factor de ramificación alto (con miles de órdenes, la búsqueda lee 2 o 3 páginas).
+- **Lo que decide es la fuente de verdad.** Una estructura en memoria duplica el estado de SQLite: cada escritura tendría que actualizar las dos sin poder hacerlo atómico, habría que reconstruirla al arrancar (O(n log n)) y cada proceso tendría su copia. El índice lo mantiene SQLite en la misma transacción que la escritura.
+- *Trade-off:* en las constantes, un heap en memoria es más rápido que ir a SQLite. Con el volumen de un vendedor la diferencia no importa; la consistencia sí. El costo de las escrituras incluye el mantenimiento del índice, que solo se actualiza para las filas que cumplen su `WHERE`.
 
 ## Qué está flojo
 
 - **Las pausas no se sincronizan con Meli.** En producción, una publicación pausada acá seguiría activa en Meli. Falta el `PUT /items/{id}` (ver abajo).
 - **Las notificaciones de `items` se ignoran.** Si el vendedor pausa o cierra una publicación desde Meli, no nos enteramos.
 - **Si `apply_order` falla a mitad** (después de registrar la venta y antes de pausar o resolver la alerta), reprocesar la orden la ve "ya descontada" y no vuelve a pausar. Con un solo proceso no pasa, pero no es convergente.
+- **El despacho no se informa a Meli.** En la API real, despachar es pasar el envío a `shipped`. Acá `dispatched_at` es solo nuestro, y los topics de `shipments` se ignoran.
+- **La regla de fecha usa días corridos.** No hay fines de semana ni feriados: una orden pagada un viernes a la tarde vence el sábado.
+- **No hay un listado de la cola.** Solo existe `GET /dispatch/next`, que devuelve la primera.
+- **Una orden `insufficient` no vuelve a evaluarse sola cuando entra stock.** Entra a la cola solo si llega una versión nueva de la orden.
+- **Una orden cancelada después de despachar devuelve el stock** (como en la Etapa 2), pero no hay un estado que distinga la devolución física de la lógica.
 - **Un `ConflictError` que sobrevive a los reintentos deja la notificación `failed`.** La orden ya quedó guardada, así que un reintento automático la saltearía (`SKIPPED`) y el stock no se aplicaría nunca. `failed` al menos lo deja visible. Hoy no puede pasar, porque un solo worker escribe stock.
 
 ## Qué haría con un día más
@@ -208,5 +272,10 @@ El detalle de la implementación de cada feature está en los planes de [`docs/p
 - Procesar los topics `items` para reflejar cambios hechos en Meli.
 - Hacer convergente `apply_order`: que los caminos "ya descontada" y "ya devuelta" vuelvan a pausar los SKUs en 0 y a resolver la alerta (las dos cosas son idempotentes).
 - `GET /stock` con todos los SKUs, resolver alertas a mano desde la API, y reprocesar notificaciones `failed`.
+- `GET /dispatch` paginado con toda la cola en orden, separada por fecha límite (lo pide el front de la Etapa 5).
+- Informar el despacho a Meli (el envío pasa a `shipped`) y procesar el topic `shipments`.
+- Días hábiles y feriados en la regla de fecha.
+- Un `stock_status` para la devolución física de una orden cancelada después de despachar.
+- Reevaluar las órdenes `insufficient` cuando entra stock, sin esperar a una versión nueva.
 - Un test end-to-end que reproduzca `notifications.jsonl` contra los fixtures y verifique el estado final.
 

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -167,7 +167,11 @@ async def test_process_next_when_order_is_new_returns_done_with_its_sync_result(
 ):
     # 1. Arrange
     notifications_port.claim_next.return_value = make_queued()
-    SYNC = SyncResult(upsert=UpsertResult.CREATED, stock_status=OrderStockStatus.DEDUCTED)
+    SYNC = SyncResult(
+        upsert=UpsertResult.CREATED,
+        stock_status=OrderStockStatus.DEDUCTED,
+        required_dispatch_date=date(2026, 10, 20),
+    )
     orders_service.sync_order.return_value = SYNC
     EXPECTED = ProcessOutcome(
         notification_id=NOTIFICATION_ID, status=NotificationStatus.DONE, sync=SYNC
@@ -185,7 +189,7 @@ async def test_process_next_when_order_is_stale_returns_done_with_skipped(
 ):
     # 1. Arrange
     notifications_port.claim_next.return_value = make_queued()
-    SYNC = SyncResult(upsert=UpsertResult.SKIPPED, stock_status=None)
+    SYNC = SyncResult(upsert=UpsertResult.SKIPPED, stock_status=None, required_dispatch_date=None)
     orders_service.sync_order.return_value = SYNC
     EXPECTED = ProcessOutcome(
         notification_id=NOTIFICATION_ID, status=NotificationStatus.DONE, sync=SYNC

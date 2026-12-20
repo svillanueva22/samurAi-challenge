@@ -23,9 +23,7 @@ PAUSED_BY_STOCK = (VariationStatus.PAUSED, PauseReason.OUT_OF_STOCK)
 PAUSED_WITHOUT_REASON = (VariationStatus.PAUSED, None)
 
 
-def make_variation(
-    variation_id: int | None, sku: str | None, state: tuple = ACTIVE
-) -> Variation:
+def make_variation(variation_id: int | None, sku: str | None, state: tuple = ACTIVE) -> Variation:
     status, reason = state
     return Variation(
         marketplace_variation_id=variation_id, sku=sku, status=status, paused_reason=reason
@@ -321,9 +319,7 @@ async def test_reactivate_sku_when_variation_is_paused_by_stock_in_active_public
             [make_variation(555001, SKU, PAUSED_BY_STOCK), make_variation(555002, OTHER_SKU)]
         )
     ]
-    EXPECTED = [
-        make_publication([make_variation(555001, SKU), make_variation(555002, OTHER_SKU)])
-    ]
+    EXPECTED = [make_publication([make_variation(555001, SKU), make_variation(555002, OTHER_SKU)])]
 
     # 2. Act
     result = await service.reactivate_sku(SKU)

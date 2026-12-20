@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 import aiosqlite
 import httpx
@@ -30,9 +31,7 @@ def utc_now() -> datetime:
 # --- Composition: shared by request dependencies and the lifespan's worker ---
 
 
-def build_publications_service(
-    db: aiosqlite.Connection, settings: Settings
-) -> PublicationsService:
+def build_publications_service(db: aiosqlite.Connection, settings: Settings) -> PublicationsService:
     return PublicationsService(
         SqlitePublicationsAdapter(db), MeliPublicationsFileAdapter(settings.items_file_path)
     )
@@ -57,7 +56,12 @@ def build_orders_service(
     db: aiosqlite.Connection, http: httpx.AsyncClient, settings: Settings
 ) -> OrdersService:
     return OrdersService(
-        MeliOrdersAdapter(http), SqliteOrdersAdapter(db), build_stock_service(db, settings)
+        MeliOrdersAdapter(http),
+        SqliteOrdersAdapter(db),
+        build_stock_service(db, settings),
+        dispatch_timezone=ZoneInfo(settings.dispatch_timezone),
+        flex_cutoff=settings.flex_cutoff,
+        clock=utc_now,
     )
 
 

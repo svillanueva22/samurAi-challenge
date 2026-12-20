@@ -134,5 +134,5 @@ def test_build_link_header_when_page_is_after_the_last_raises_value_error():
     PAGE = Page[int](items=[], total=120, page=4, page_size=PAGE_SIZE)
 
     # 2. Act / 3. Assert
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="posterior a la última"):
         build_link_header(PATH, QUERY, PAGE)

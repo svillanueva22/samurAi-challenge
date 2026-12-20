@@ -49,16 +49,29 @@ async def test_enqueue_when_notification_is_new_returns_true(adapter, db):
 
     # 3. Assert
     assert result is True
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE,
-        "id = ? AND topic = ? AND resource = ? AND user_id = ? AND application_id = ?"
-        " AND marketplace_attempts = 1 AND sent = ? AND received = ? AND status = ?"
-        " AND attempts = 0 AND next_attempt_at = ? AND locked_until IS NULL"
-        " AND last_error IS NULL AND enqueued_at = ? AND processed_at IS NULL",
-        ("[NEW_NOTIFICATION]", "orders_v2", "/orders/2000006523481", SELLER_ID, APPLICATION_ID,
-         "2026-10-20T12:15:02.000000Z", "2026-10-20T12:15:01.000000Z", "pending",
-         "2026-10-20T12:15:03.000000Z", "2026-10-20T12:15:03.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND topic = ? AND resource = ? AND user_id = ? AND application_id = ?"
+            " AND marketplace_attempts = 1 AND sent = ? AND received = ? AND status = ?"
+            " AND attempts = 0 AND next_attempt_at = ? AND locked_until IS NULL"
+            " AND last_error IS NULL AND enqueued_at = ? AND processed_at IS NULL",
+            (
+                "[NEW_NOTIFICATION]",
+                "orders_v2",
+                "/orders/2000006523481",
+                SELLER_ID,
+                APPLICATION_ID,
+                "2026-10-20T12:15:02.000000Z",
+                "2026-10-20T12:15:01.000000Z",
+                "pending",
+                "2026-10-20T12:15:03.000000Z",
+                "2026-10-20T12:15:03.000000Z",
+            ),
+        )
+        == 1
+    )
 
 
 async def test_enqueue_when_notification_already_exists_returns_false(adapter, db):
@@ -83,10 +96,15 @@ async def test_enqueue_when_notification_already_exists_returns_false(adapter, d
     # 3. Assert
     assert result is False
     assert count_rows_where(db, NOTIFICATIONS_TABLE, "id = ?", (DONE_ID,)) == 1
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE, "id = ? AND status = ? AND marketplace_attempts = 1",
-        (DONE_ID, "done"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND marketplace_attempts = 1",
+            (DONE_ID, "done"),
+        )
+        == 1
+    )
 
 
 # --- claim_next --------------------------------------------------------------
@@ -116,10 +134,15 @@ async def test_claim_next_when_several_are_ready_returns_oldest_ready(adapter, d
 
     # 3. Assert
     assert result == EXPECTED
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE, "id = ? AND status = ? AND attempts = 1 AND locked_until = ?",
-        ("pending-ready", "processing", "2026-10-20T12:02:30.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND attempts = 1 AND locked_until = ?",
+            ("pending-ready", "processing", "2026-10-20T12:02:30.000000Z"),
+        )
+        == 1
+    )
     assert count_rows_where(db, NOTIFICATIONS_TABLE, "status = ?", ("processing",)) == 3
 
 
@@ -146,10 +169,15 @@ async def test_claim_next_when_lease_expired_returns_the_abandoned_notification(
 
     # 3. Assert
     assert result == EXPECTED
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE, "id = ? AND status = ? AND attempts = 2 AND locked_until = ?",
-        ("processing-expired", "processing", "2026-10-20T12:20:30.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND attempts = 2 AND locked_until = ?",
+            ("processing-expired", "processing", "2026-10-20T12:20:30.000000Z"),
+        )
+        == 1
+    )
 
 
 async def test_claim_next_when_none_is_ready_returns_none(adapter, db):
@@ -177,11 +205,15 @@ async def test_mark_done_when_notification_exists_marks_it_done(adapter, db):
 
     # 3. Assert
     assert result is None
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE,
-        "id = ? AND status = ? AND processed_at = ? AND locked_until IS NULL AND last_error IS NULL",
-        (NOTIFICATION_ID, "done", "2026-10-20T12:30:00.000000Z"),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND processed_at = ? AND locked_until IS NULL AND last_error IS NULL",
+            (NOTIFICATION_ID, "done", "2026-10-20T12:30:00.000000Z"),
+        )
+        == 1
+    )
 
 
 async def test_mark_done_when_notification_does_not_exist_raises_not_found_error(adapter):
@@ -204,11 +236,15 @@ async def test_mark_discarded_when_notification_exists_marks_it_discarded(adapte
 
     # 3. Assert
     assert result is None
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE,
-        "id = ? AND status = ? AND processed_at = ? AND locked_until IS NULL AND last_error = ?",
-        (NOTIFICATION_ID, "discarded", "2026-10-20T12:30:00.000000Z", REASON),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND processed_at = ? AND locked_until IS NULL AND last_error = ?",
+            (NOTIFICATION_ID, "discarded", "2026-10-20T12:30:00.000000Z", REASON),
+        )
+        == 1
+    )
 
 
 async def test_mark_discarded_when_notification_does_not_exist_raises_not_found_error(adapter):
@@ -232,12 +268,16 @@ async def test_schedule_retry_when_notification_exists_returns_it_to_pending(ada
 
     # 3. Assert
     assert result is None
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE,
-        "id = ? AND status = ? AND next_attempt_at = ? AND locked_until IS NULL"
-        " AND last_error = ? AND processed_at IS NULL",
-        (NOTIFICATION_ID, "pending", "2026-10-20T12:31:00.000000Z", ERROR),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND next_attempt_at = ? AND locked_until IS NULL"
+            " AND last_error = ? AND processed_at IS NULL",
+            (NOTIFICATION_ID, "pending", "2026-10-20T12:31:00.000000Z", ERROR),
+        )
+        == 1
+    )
 
 
 async def test_schedule_retry_when_notification_does_not_exist_raises_not_found_error(adapter):
@@ -261,11 +301,15 @@ async def test_mark_failed_when_notification_exists_marks_it_failed(adapter, db)
 
     # 3. Assert
     assert result is None
-    assert count_rows_where(
-        db, NOTIFICATIONS_TABLE,
-        "id = ? AND status = ? AND processed_at = ? AND locked_until IS NULL AND last_error = ?",
-        (NOTIFICATION_ID, "failed", "2026-10-20T12:30:00.000000Z", ERROR),
-    ) == 1
+    assert (
+        count_rows_where(
+            db,
+            NOTIFICATIONS_TABLE,
+            "id = ? AND status = ? AND processed_at = ? AND locked_until IS NULL AND last_error = ?",
+            (NOTIFICATION_ID, "failed", "2026-10-20T12:30:00.000000Z", ERROR),
+        )
+        == 1
+    )
 
 
 async def test_mark_failed_when_notification_does_not_exist_raises_not_found_error(adapter):

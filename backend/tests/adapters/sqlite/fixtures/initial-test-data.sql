@@ -5,31 +5,58 @@
 -- ---------------------------------------------------------------------------
 -- orders + order_items
 --
--- By date_created DESC: 108, 107, 106, 105, 104, 103, 102, 101.
---   status = paid                                  -> 108, 107, 106, 104, 102, 101
---   logistic_type = self_service                   -> 107, 104, 103, 101
---   status = paid AND logistic_type = self_service -> 107, 104, 101
+-- By date_created DESC: 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101.
+--   status = paid                                  -> 113, 112, 111, 110, 109, 108, 107, 106, 104, 102, 101
+--   logistic_type = self_service                   -> 112, 109, 107, 104, 103, 101
+--   status = paid AND logistic_type = self_service -> 112, 109, 107, 104, 101
 --   status = pending_cancel                        -> none
 --
 -- stock_status (ours; the other tables below don't have to be consistent with it):
 --   101 deducted: base for "an upsert of an existing order keeps its stock_status".
---   102 insufficient: base for set_stock_status.
+--   102 insufficient: base for set_sync_effects (no date yet: it receives one).
 --   103 returned, 104 untracked, 106 fulfillment: so the listing returns different values.
 --   105, 107, 108 keep the default (none).
+--   109-113 deducted.
+--
+-- Dispatch queue (ours; dates are arbitrary: they don't have to match the dispatch rule).
+-- Queue = status 'paid' AND required_dispatch_date IS NOT NULL AND dispatched_at IS NULL
+-- AND dispatch_removed_at IS NULL. Expected order of next_dispatch, first to last:
+--   109  2026-10-21, closed 18:01: the earliest date wins although its date_closed is the
+--        latest of the queue (the date comes before date_closed).
+--   101  2026-10-22, closed 10:05 \ same date, different date_closed:
+--   104  2026-10-22, closed 13:01 /  the oldest date_closed goes first.
+--   110  2026-10-23, closed 20:01 \ same date and same date_closed: the id breaks the tie.
+--   111  2026-10-23, closed 20:01 /  (inserted after 110 on purpose: insertion order is irrelevant).
+-- Not in the queue (each of them would be first if the condition let it in: date 2026-10-19 or NULL):
+--   112  paid, dispatched (dispatched_at set), date 2026-10-19.
+--   113  paid, removed by the seller (dispatch_removed_at set), date 2026-10-19.
+--   103  cancelled with a date 2026-10-19: left through the marketplace.
+--   102  paid without a date (insufficient: it never entered).
+--   105, 106, 107, 108: no date.
+-- 109 is also the order for mark_dispatched / remove_from_dispatch (no other test touches it
+-- in the same database: each test gets a fresh one).
 -- ---------------------------------------------------------------------------
-INSERT INTO orders (id, status, date_created, date_closed, last_updated, total_amount, currency_id, shipping_id, logistic_type, stock_status) VALUES
-    (101, 'paid',      '2026-10-20T10:00:00.000000Z', '2026-10-20T10:05:00.000000Z', '2026-10-20T10:05:00.000000Z', '37000',    'ARS', 5001, 'self_service', 'deducted'),
-    (102, 'paid',      '2026-10-20T11:00:00.000000Z', '2026-10-20T11:02:00.000000Z', '2026-10-20T11:02:00.000000Z', '40400',    'ARS', 5002, 'cross_docking', 'insufficient'),
+INSERT INTO orders (id, status, date_created, date_closed, last_updated, total_amount, currency_id, shipping_id, logistic_type, stock_status, required_dispatch_date, dispatched_at, dispatch_removed_at) VALUES
+    (101, 'paid',      '2026-10-20T10:00:00.000000Z', '2026-10-20T10:05:00.000000Z', '2026-10-20T10:05:00.000000Z', '37000',    'ARS', 5001, 'self_service', 'deducted', '2026-10-22', NULL, NULL),
+    (102, 'paid',      '2026-10-20T11:00:00.000000Z', '2026-10-20T11:02:00.000000Z', '2026-10-20T11:02:00.000000Z', '40400',    'ARS', 5002, 'cross_docking', 'insufficient', NULL, NULL, NULL),
     -- 103: paid and later cancelled; last_updated after payment (base for the older / equal upsert tests).
-    (103, 'cancelled', '2026-10-20T12:00:00.000000Z', '2026-10-20T12:01:00.000000Z', '2026-10-20T12:40:00.000000Z', '19600',    'ARS', 5003, 'self_service', 'returned'),
-    (104, 'paid',      '2026-10-20T13:00:00.000000Z', '2026-10-20T13:01:00.000000Z', '2026-10-20T13:01:00.000000Z', '3000',     'ARS', 5004, 'self_service', 'untracked'),
+    -- It keeps the date it had when it was in the queue.
+    (103, 'cancelled', '2026-10-20T12:00:00.000000Z', '2026-10-20T12:01:00.000000Z', '2026-10-20T12:40:00.000000Z', '19600',    'ARS', 5003, 'self_service', 'returned', '2026-10-19', NULL, NULL),
+    (104, 'paid',      '2026-10-20T13:00:00.000000Z', '2026-10-20T13:01:00.000000Z', '2026-10-20T13:01:00.000000Z', '3000',     'ARS', 5004, 'self_service', 'untracked', '2026-10-22', NULL, NULL),
     -- 105: pending payment (no date_closed); base for the newer upsert test.
-    (105, 'confirmed', '2026-10-20T14:00:00.000000Z', NULL,                          '2026-10-20T14:00:00.000000Z', '29400',    'ARS', 5005, 'drop_off', 'none'),
-    (106, 'paid',      '2026-10-20T15:00:00.000000Z', '2026-10-20T15:01:00.000000Z', '2026-10-20T15:01:00.000000Z', '129800',   'ARS', 5006, 'fulfillment', 'fulfillment'),
+    (105, 'confirmed', '2026-10-20T14:00:00.000000Z', NULL,                          '2026-10-20T14:00:00.000000Z', '29400',    'ARS', 5005, 'drop_off', 'none', NULL, NULL, NULL),
+    (106, 'paid',      '2026-10-20T15:00:00.000000Z', '2026-10-20T15:01:00.000000Z', '2026-10-20T15:01:00.000000Z', '129800',   'ARS', 5006, 'fulfillment', 'fulfillment', NULL, NULL, NULL),
     -- 107: amounts with cents, to check the Decimal comes back exact.
-    (107, 'paid',      '2026-10-20T16:00:00.000000Z', '2026-10-20T16:01:00.000000Z', '2026-10-20T16:01:00.000000Z', '18500.50', 'ARS', 5007, 'self_service', 'none'),
+    (107, 'paid',      '2026-10-20T16:00:00.000000Z', '2026-10-20T16:01:00.000000Z', '2026-10-20T16:01:00.000000Z', '18500.50', 'ARS', 5007, 'self_service', 'none', NULL, NULL, NULL),
     -- 108: no shipment (shipping_id and logistic_type NULL).
-    (108, 'paid',      '2026-10-20T17:00:00.000000Z', '2026-10-20T17:01:00.000000Z', '2026-10-20T17:01:00.000000Z', '9800',     'ARS', NULL, NULL, 'none');
+    (108, 'paid',      '2026-10-20T17:00:00.000000Z', '2026-10-20T17:01:00.000000Z', '2026-10-20T17:01:00.000000Z', '9800',     'ARS', NULL, NULL, 'none', NULL, NULL, NULL),
+    -- 109-113: the dispatch queue scenarios (see above).
+    (109, 'paid',      '2026-10-20T18:00:00.000000Z', '2026-10-20T18:01:00.000000Z', '2026-10-20T18:01:00.000000Z', '9800',     'ARS', 5009, 'self_service', 'deducted', '2026-10-21', NULL, NULL),
+    -- 111 before 110 on purpose.
+    (111, 'paid',      '2026-10-20T20:00:00.000000Z', '2026-10-20T20:01:00.000000Z', '2026-10-20T20:01:00.000000Z', '9800',     'ARS', 5011, 'drop_off', 'deducted', '2026-10-23', NULL, NULL),
+    (110, 'paid',      '2026-10-20T19:00:00.000000Z', '2026-10-20T20:01:00.000000Z', '2026-10-20T20:01:00.000000Z', '9800',     'ARS', 5010, 'cross_docking', 'deducted', '2026-10-23', NULL, NULL),
+    (112, 'paid',      '2026-10-20T21:00:00.000000Z', '2026-10-20T21:01:00.000000Z', '2026-10-20T21:01:00.000000Z', '9800',     'ARS', 5012, 'self_service', 'deducted', '2026-10-19', '2026-10-21T09:00:00.000000Z', NULL),
+    (113, 'paid',      '2026-10-20T22:00:00.000000Z', '2026-10-20T22:01:00.000000Z', '2026-10-20T22:01:00.000000Z', '9800',     'ARS', 5013, 'cross_docking', 'deducted', '2026-10-19', NULL, '2026-10-21T09:30:00.000000Z');
 
 INSERT INTO order_items (order_id, position, item_id, variation_id, sku, title, quantity, unit_price) VALUES
     (101, 0, 'MLA1100000001', 111001, 'REM-NEG-M', '[REMERA]',              2, '18500'),
@@ -42,7 +69,12 @@ INSERT INTO order_items (order_id, position, item_id, variation_id, sku, title, 
     (105, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               3, '9800'),
     (106, 0, 'MLA1100000005', 555001, 'ZAP-42',    '[ZAPATILLA]',           2, '64900'),
     (107, 0, 'MLA1100000001', 111002, 'REM-NEG-L', '[REMERA]',              1, '18500.50'),
-    (108, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800');
+    (108, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800'),
+    (109, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800'),
+    (110, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800'),
+    (111, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800'),
+    (112, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800'),
+    (113, 0, 'MLA1100000004', NULL,   'GOR-001',   '[GORRA]',               1, '9800');
 
 -- ---------------------------------------------------------------------------
 -- notifications (queue)

@@ -12,7 +12,10 @@ class AlertsPort(ABC):
     async def create(
         self, order_id: int, alert_type: AlertType, info: list[StockShortage], now: datetime
     ) -> Alert:
-        """Crea la alerta. Si ya existe una para `(order_id, alert_type)`, la deja como está y la devuelve."""
+        """Crea la alerta.
+
+        Si ya existe una para `(order_id, alert_type)`, la deja como está y la devuelve.
+        """
 
     @abstractmethod
     async def resolve(self, order_id: int, alert_type: AlertType, now: datetime) -> Alert | None:

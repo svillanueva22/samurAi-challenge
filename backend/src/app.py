@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from src.adapters.sqlite.database import connect, reset_database
 from src.api.error_handlers import register_error_handlers
-from src.api.routes import alerts, health, items, orders, stock, webhooks
+from src.api.routes import alerts, dispatch, health, items, orders, stock, webhooks
 from src.config.dependencies import build_notifications_service, build_stock_service
 from src.config.settings import Settings
 from src.workers.notifications_worker import NotificationsWorker
@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(webhooks.router)
     app.include_router(orders.router)
+    app.include_router(dispatch.router)
     app.include_router(stock.router)
     app.include_router(items.router)
     app.include_router(alerts.router)
