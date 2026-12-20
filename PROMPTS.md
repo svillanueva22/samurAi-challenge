@@ -74,6 +74,17 @@ Revisá el enunciado en profundidad. Cualquier conflicto, corrección o sugerenc
 ```
 
 ### Resumen de la respuesta: 
+- Armado de primera versión del plan. 
+- Documentó los casos borde del fixture 
+- Me corrigió algunas cosas, como: FK variations <-> products al revés, llamar la tabla `products` en vez de `items` porque meli llama items a las publicaciones, pausar por variaciones y no por publicación (una publicación se pausa recién cuando todas sus variaciones están pausadas), HTTP Status Codes, y algunas sugerencias de atomicidad.
+- Analizó el fixture y respondió a mi pregunta sobre los items sin SKU
+- Me preguntó mi decisión sobre:
+1. De dónde cargar los datos al arrancar -> le dije cargar de los archivos 
+2. Descontar stock a las órdenes pagadas antes del conteo -> le dije que no, esas órdenes no se descuentan
+3. Pausar en MeLi -> no, porque no hay endpoint 
+4. Propuso un esquema para la tabla alerts -> aceptado
+5. Opciones para tratar las órdenes sin SKU -> se toma la orden y no se descuenta stock
+6. SKUs que arrancan sin stock -> se cargan con stock 0 y arrancan pausados
 
 ## Etapa 3
 
@@ -90,4 +101,26 @@ Tendremos que diseñar los siguitentes endpoints:
 Hacer un análisis de mi propuesta, revisar contra el enunciado y el código y si ves alguna alternativa superadora en complejidad y en estructura de datos proponerla
 ```
 
-### Resumen de la respuesta: 
+### Resumen de la respuesta:
+
+- Propuso calcular la fecha de despacho en una función encapsulada. `date_closed` se guarda en UTC, y `required_dispatch_date` queda como el día del calendario argentino (UTC-3) derivado de ese `date_closed`.
+- Propuso que el despacho no escriba `dispatched` ni `cancelled` en `orders.status`, y que guarde hechos propios (`dispatched_at` y `dispatch_removed_at`) que los updates de Meli no pisan, igual que ya pasaba con `stock_status`. Además, demostró por qué el `DELETE` no era redundante.
+- Propuso la estructura de la cola con un índice parcial sobre `orders` para que sea O(log n)
+- Propuso una tabla `dispatches` nueva en el esquema, que duplicaba información de orders, solo para seguir el patrón del AGENTS.md que dice que un servicio solo puede llamar al adapter de su dominio, y si no debe llamar a otro servicio. Estaba creando un `DispatchService`, cuyo comportamiento le dije de meter dentro del `OrderService`. Tal vez si el comportamiento de los despachos sigue creciendo, un servicio aparte sería mejor, y la tabla despachos debería ser satélite a la tabla orders. El tema es que el índice estaría divido en dos tablas que no es ideal. O en realidad se podría tener un DispatchService con su propio port y listo.
+
+## Etapa 4 - Revisión de Tests
+
+### Mi Prompt:
+
+```
+Lee [ENUNCIADO.md](ENUNCIADO.md)
+Las 3 etapas del flujo principal ya están implementadas. Ahora tenemos que hacer una revisión de los tests.
+Usá la skill $testing
+No te concentres en la cobertura de los tests, si no simplemente en que se pruben las reglas de negocio, los casos borde y los casos raros encontrados en el set de datos y mencionados en el enunciado.
+```
+
+### Resumen de la respuesta:
+
+- Cruzó los casos borde del dataset contra los tests: casi todos ya estaban cubiertos.
+- Detectó cinco huecos y los cubrió: desempate de la cola por fecha de pago, el `CHECK` de stock no negativo, offsets distintos entre órdenes y depósito, un SKU en varias publicaciones y la reactivación parcial.
+- Verificó cada test nuevo rompiendo el código a propósito. Descartó uno que no detectaba nada.
