@@ -1,0 +1,7 @@
+-- Esquema completo de la base. Se ejecuta en cada arranque sobre una base vacía
+-- (ver reset_database), así que no hay migraciones: cada etapa agrega sus tablas acá.
+--
+-- Convenciones:
+--   - Fechas: TEXT en UTC con formato fijo (%Y-%m-%dT%H:%M:%S.%fZ), comparables como texto.
+--   - Montos: TEXT con el Decimal exacto.
+--   - Toda tabla de negocio lleva seller_id (multi-vendedor).

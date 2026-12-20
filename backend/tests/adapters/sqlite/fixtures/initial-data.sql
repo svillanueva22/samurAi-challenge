@@ -1,0 +1,3 @@
+-- Dataset fijo para los tests de adapters de SQLite.
+-- Se carga después de schema.sql en una base nueva para cada test.
+-- Los tests no insertan datos en Arrange: si un escenario necesita una fila, se agrega acá.
