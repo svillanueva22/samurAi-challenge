@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import UTC, datetime
 
 import pytest
@@ -257,6 +258,28 @@ async def test_record_movements_when_a_stock_changed_raises_conflict_error_and_w
 
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("REM-NEG-L", 4)) == 1
     assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("ZAP-43", 2)) == 1
+    assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID,)) == 0
+
+
+async def test_record_movements_when_sale_exceeds_stock_raises_integrity_error_and_writes_nothing(
+    adapter, db
+):
+    # 1. Arrange
+    # The service checks stock before writing; this is the backstop that keeps it from ever
+    # going negative. BOT-500 (3) is updated first and must roll back with ZAP-42 (0).
+    ORDER_ID = 107
+    MOVEMENTS = [
+        _movement(ORDER_ID, "BOT-500", MovementKind.SALE, 1, _utc(18, 0)),
+        _movement(ORDER_ID, "ZAP-42", MovementKind.SALE, 1, _utc(18, 0)),
+    ]
+    EXPECTED_STOCK = {"BOT-500": 3, "ZAP-42": 0}
+
+    # 2. Act / 3. Assert
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        await adapter.record_movements(MOVEMENTS, EXPECTED_STOCK)
+
+    assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("BOT-500", 3)) == 1
+    assert count_rows_where(db, PRODUCTS_TABLE, "sku = ? AND stock = ?", ("ZAP-42", 0)) == 1
     assert count_rows_where(db, STOCK_MOVEMENTS_TABLE, "order_id = ?", (ORDER_ID,)) == 0
 
 

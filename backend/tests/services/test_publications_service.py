@@ -153,6 +153,67 @@ async def test_pause_sku_when_publication_has_another_active_sku_returns_only_va
     assert result == EXPECTED
 
 
+async def test_pause_sku_when_sku_is_sold_by_several_publications_returns_all_of_them_paused(
+    service, publications_port
+):
+    # 1. Arrange
+    # ZAP-42 in the fixtures: a variation of MLA1100000005 (next to ZAP-43) and the only
+    # variation of MLA1100000006.
+    publications_port.find_by_sku.return_value = [
+        make_publication(
+            [make_variation(555001, SKU), make_variation(555002, OTHER_SKU)],
+            publication_id=OTHER_PUBLICATION_ID,
+        ),
+        make_publication([make_variation(666001, SKU)]),
+    ]
+    EXPECTED = [
+        make_publication(
+            [make_variation(555001, SKU, PAUSED_BY_STOCK), make_variation(555002, OTHER_SKU)],
+            publication_id=OTHER_PUBLICATION_ID,
+        ),
+        make_publication(
+            [make_variation(666001, SKU, PAUSED_BY_STOCK)],
+            status=PublicationStatus.PAUSED,
+            paused_reason=PauseReason.OUT_OF_STOCK,
+        ),
+    ]
+
+    # 2. Act
+    result = await service.pause_sku(SKU)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_pause_sku_when_the_other_variation_is_already_out_of_stock_returns_publication_paused(
+    service, publications_port
+):
+    # 1. Arrange
+    publications_port.find_by_sku.return_value = [
+        make_publication(
+            [make_variation(555001, SKU), make_variation(555002, OTHER_SKU, PAUSED_BY_STOCK)],
+            publication_id=OTHER_PUBLICATION_ID,
+        )
+    ]
+    EXPECTED = [
+        make_publication(
+            [
+                make_variation(555001, SKU, PAUSED_BY_STOCK),
+                make_variation(555002, OTHER_SKU, PAUSED_BY_STOCK),
+            ],
+            status=PublicationStatus.PAUSED,
+            paused_reason=PauseReason.OUT_OF_STOCK,
+            publication_id=OTHER_PUBLICATION_ID,
+        )
+    ]
+
+    # 2. Act
+    result = await service.pause_sku(SKU)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
 async def test_pause_sku_when_publication_has_an_untracked_variation_returns_publication_still_active(
     service, publications_port
 ):
@@ -284,6 +345,35 @@ async def test_reactivate_sku_when_publication_is_paused_by_stock_returns_public
         )
     ]
     EXPECTED = [make_publication([make_variation(None, SKU)])]
+
+    # 2. Act
+    result = await service.reactivate_sku(SKU)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_reactivate_sku_when_another_sku_is_still_out_of_stock_returns_publication_active_with_that_variation_paused(
+    service, publications_port
+):
+    # 1. Arrange
+    publications_port.find_by_sku.return_value = [
+        make_publication(
+            [
+                make_variation(555001, SKU, PAUSED_BY_STOCK),
+                make_variation(555002, OTHER_SKU, PAUSED_BY_STOCK),
+            ],
+            status=PublicationStatus.PAUSED,
+            paused_reason=PauseReason.OUT_OF_STOCK,
+            publication_id=OTHER_PUBLICATION_ID,
+        )
+    ]
+    EXPECTED = [
+        make_publication(
+            [make_variation(555001, SKU), make_variation(555002, OTHER_SKU, PAUSED_BY_STOCK)],
+            publication_id=OTHER_PUBLICATION_ID,
+        )
+    ]
 
     # 2. Act
     result = await service.reactivate_sku(SKU)

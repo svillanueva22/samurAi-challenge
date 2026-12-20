@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import AsyncMock
 
@@ -462,6 +462,34 @@ async def test_apply_order_when_paid_at_the_warehouse_count_returns_counted_in_s
     ORDER = make_order([make_line(SKU, 2)], date_closed=COUNTED_AT)
     stock_port.find_products.return_value = {SKU: make_product(SKU, 5)}
     EXPECTED = make_outcome(OrderStockStatus.COUNTED_IN_SNAPSHOT)
+
+    # 2. Act
+    result = await service.apply_order(ORDER)
+
+    # 3. Assert
+    assert result == EXPECTED
+
+
+async def test_apply_order_when_paid_after_the_warehouse_count_with_another_offset_returns_deducted(
+    service, stock_port, alerts_service
+):
+    # 1. Arrange
+    # stock.json is counted at 06:00-03:00 and orders come with -04:00. 05:30-04:00 reads as
+    # earlier on the clock, but it is 09:30Z, half an hour after the count: it must deduct.
+    COUNTED_AT_ARGENTINA = datetime(2026, 10, 20, 6, 0, tzinfo=timezone(timedelta(hours=-3)))
+    PAID_AT_MELI_OFFSET = datetime(2026, 10, 20, 5, 30, tzinfo=timezone(timedelta(hours=-4)))
+    ORDER = make_order([make_line(SKU, 2)], date_closed=PAID_AT_MELI_OFFSET)
+    stock_port.find_products.return_value = {
+        SKU: Product(sku=SKU, stock=5, counted_at=COUNTED_AT_ARGENTINA)
+    }
+    stock_port.find_movements.return_value = []
+    stock_port.record_movements.return_value = [
+        Product(sku=SKU, stock=3, counted_at=COUNTED_AT_ARGENTINA)
+    ]
+    alerts_service.resolve_for_order.return_value = None
+    EXPECTED = make_outcome(
+        OrderStockStatus.DEDUCTED, movements=[make_movement(SKU, MovementKind.SALE, 2)]
+    )
 
     # 2. Act
     result = await service.apply_order(ORDER)
