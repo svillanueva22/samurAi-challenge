@@ -15,7 +15,7 @@ def get_settings(request: Request) -> Settings:
 async def get_db(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AsyncIterator[aiosqlite.Connection]:
-    # Una conexión por request: dos requests nunca comparten una transacción.
+    # One connection per request: two requests never share a transaction.
     db = await connect(settings.db_path)
     try:
         yield db

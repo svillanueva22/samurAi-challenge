@@ -72,8 +72,8 @@ backend/src/
 │       ├── orders_adapter.py         # SqliteOrdersAdapter(OrdersPort)
 │       └── notifications_adapter.py  # SqliteNotificationsAdapter(NotificationsPort)
 ├── services/
-│   ├── notifications_service.py      # receive(), process_next()
-│   └── orders_service.py             # list_orders()
+│   ├── notifications_service.py      # receive(), process_next() → usa OrdersService
+│   └── orders_service.py             # sync_order(), list_orders()
 ├── workers/
 │   └── notifications_worker.py       # loop + wake() + stop()
 ├── api/pagination.py                 # PaginationParams + headers X-Total-Count y Link
@@ -273,7 +273,9 @@ También se saca de la cabecera de `schema.sql` la convención "toda tabla lleva
 
 ## Servicios
 
-### `NotificationsService(notifications, marketplace_orders, orders, seller_id, max_attempts, retry_base, lease, clock, wake_worker)`
+**Regla de capas:** un servicio solo usa los ports de su propia entidad. Lo que cruza dominios va de servicio a servicio, y cada uno baja "recto" a sus adapters. Por eso `NotificationsService` no toca los ports de órdenes: llama a `OrdersService.sync_order`.
+
+### `NotificationsService(notifications, orders_service, seller_id, max_attempts, retry_base, lease, clock, wake_worker)`
 
 **`receive(notification: MarketplaceNotification) -> ReceiveResult`**
 - `topic != "orders_v2"` → `IGNORED`.
@@ -283,15 +285,19 @@ También se saca de la cabecera de `schema.sql` la convención "toda tabla lleva
 **`process_next() -> ProcessOutcome | None`**
 1. `claim_next(now, lease)`: `None` → devuelve `None`.
 2. Parsea `resource` con `^/orders/(\d+)$`. Si no matchea → `mark_discarded`.
-3. `marketplace_orders.get_order(id)` → `orders.upsert(order)` → `mark_done`. Devuelve `DONE` con el `UpsertResult`.
-4. Según el error:
+3. `orders_service.sync_order(id)` → `mark_done`. Devuelve `DONE` con el `UpsertResult`.
+4. Según el error que propague `sync_order` (qué hacer con él es estado de la notificación, así que se decide acá):
    - `NotFoundError` → `mark_discarded` (`DISCARDED`).
    - `ExternalAPIError`: si `attempts < max_attempts` → `schedule_retry` con backoff (`PENDING` y `next_attempt_at`). Si no → `mark_failed` (`FAILED`).
    - `InvalidExternalResponseError` o cualquier otra excepción → `mark_failed` y log con traceback (`FAILED`).
+5. El `error` que queda en la notificación y en el `ProcessOutcome` es `"<Excepción>: <mensaje>"`.
 
-### `OrdersService(orders)`
+`max_attempts` cuenta claims: con 5, los intentos 1 a 4 reintentan (2 s, 4 s, 8 s, 16 s) y el 5 falla. `asyncio.CancelledError` no se atrapa (es `BaseException`): si el worker se cancela a mitad, la notificación queda en `processing` y la retoma el lease.
 
-`list_orders(filters, page, page_size)` solo delega. Por la skill, no se testea en el service: lo cubre el test del adapter.
+### `OrdersService(marketplace_orders, orders)`
+
+- `sync_order(order_id) -> UpsertResult`: `marketplace_orders.get_order` → `orders.upsert`. Propaga los errores del marketplace sin interpretarlos.
+- `list_orders(filters, page, page_size)` solo delega. Por la skill, no se testea en el service: lo cubre el test del adapter.
 
 ## Worker (`src/workers/notifications_worker.py`)
 
@@ -442,7 +448,7 @@ Los escenarios 4 y 8 ("segunda página fuera de rango") se prueban pidiendo una 
   - varios filtros → los conserva y reemplaza `page` y `page_size`,
   - página posterior a la última → `ValueError` (los links se calculan con la página ya clampeada).
 
-### `tests/services/test_notifications_service.py` (AsyncMock con spec)
+### `tests/services/test_notifications_service.py` (AsyncMock con spec) ✅
 
 - `receive`:
   - `orders_v2` nueva → `ENQUEUED`,
@@ -460,7 +466,13 @@ Los escenarios 4 y 8 ("segunda página fuera de rango") se prueban pidiendo una 
   - `ExternalAPIError` en el intento 3 → `now + base*4`,
   - `ExternalAPIError` en el intento `max` → `FAILED`,
   - `InvalidExternalResponseError` → `FAILED`,
-  - excepción inesperada → `FAILED`.
+  - excepción inesperada en `sync_order` → `FAILED`.
+
+### `tests/services/test_orders_service.py` ✅
+
+- `sync_order`: orden nueva → `CREATED`; versión guardada más nueva → `SKIPPED`; `NotFoundError` y `ExternalAPIError` se propagan.
+
+Los tests de `NotificationsService` mockean `OrdersService` (`AsyncMock(spec=OrdersService)`), no los ports de órdenes.
 
 Comando: `cd backend && pytest`.
 
@@ -473,7 +485,7 @@ Comando: `cd backend && pytest`.
 3. ✅ **Adapters de SQLite:**
    - `schema.sql`, `initial-data.sql` y `empty_connection`,
    - `SqliteOrdersAdapter` y `SqliteNotificationsAdapter`, con sus tests.
-4. **Servicios:** `NotificationsService` y `OrdersService`, con sus tests.
+4. ✅ **Servicios:** `NotificationsService` y `OrdersService` (`sync_order` y `list_orders`), con sus tests.
 5. **Worker y API:**
    - el worker, el `lifespan`, las settings y `.env.example`,
    - las dependencias y las rutas `webhooks` y `orders`.

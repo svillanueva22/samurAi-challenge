@@ -35,7 +35,7 @@ class OrderItem(BaseModel):
 
     item_id: str
     variation_id: int | None
-    sku: str | None  # puede faltar
+    sku: str | None  # may be missing
     title: str
     quantity: int = Field(gt=0)
     unit_price: Decimal = Field(ge=0)
@@ -47,12 +47,12 @@ class Order(BaseModel):
     id: int
     status: OrderStatus
     date_created: AwareDatetime
-    date_closed: AwareDatetime | None  # fecha de pago; None si no está paga
-    last_updated: AwareDatetime  # versión de la orden: decide si un upsert pisa la guardada
+    date_closed: AwareDatetime | None  # payment date; None if not paid
+    last_updated: AwareDatetime  # order version: decides whether an upsert overwrites the stored one
     total_amount: Decimal = Field(ge=0)
     currency_id: str
     shipping_id: int | None
-    logistic_type: LogisticType | None  # None si la orden no tiene envío
+    logistic_type: LogisticType | None  # None if the order has no shipment
     items: list[OrderItem]
 
 
@@ -66,4 +66,4 @@ class OrderFilters(BaseModel):
 class UpsertResult(StrEnum):
     CREATED = "created"
     UPDATED = "updated"
-    SKIPPED = "skipped"  # el last_updated que llegó es igual o anterior al guardado
+    SKIPPED = "skipped"  # the incoming last_updated is equal to or older than the stored one

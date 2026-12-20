@@ -37,15 +37,15 @@ class SqliteOrdersAdapter(OrdersPort):
             order.id,
         )
 
-        # BEGIN IMMEDIATE: leer la versión guardada y escribir son atómicos, así dos
-        # upserts de la misma orden no se pisan.
+        # BEGIN IMMEDIATE: reading the stored version and writing are atomic, so two
+        # upserts of the same order don't clobber each other.
         async with transaction(self._db):
             cursor = await self._db.execute(
                 "SELECT last_updated FROM orders WHERE id = ?", (order.id,)
             )
             stored = await cursor.fetchone()
 
-            # Las fechas tienen formato fijo en UTC: comparar texto equivale a comparar fechas.
+            # Dates use a fixed UTC format: comparing text is equivalent to comparing dates.
             if stored is not None and stored["last_updated"] >= last_updated:
                 return UpsertResult.SKIPPED
 
@@ -97,12 +97,12 @@ class SqliteOrdersAdapter(OrdersPort):
             params.append(filters.logistic_type.value)
         where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
-        # Un solo snapshot: el total y la página tienen que ser consistentes entre sí.
+        # A single snapshot: the total and the page must be consistent with each other.
         async with read_transaction(self._db):
             cursor = await self._db.execute(f"SELECT COUNT(*) FROM orders {where}", params)
             total = (await cursor.fetchone())[0]
 
-            # Clamp: una página fuera de rango devuelve la última.
+            # Clamp: an out-of-range page returns the last one.
             effective_page = min(page, last_page(total, page_size))
 
             cursor = await self._db.execute(

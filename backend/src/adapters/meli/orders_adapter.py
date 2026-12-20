@@ -15,7 +15,7 @@ class MeliOrdersAdapter(MarketplaceOrdersPort):
     async def get_order(self, order_id: int) -> Order:
         payload = await get_json(self._http, f"/orders/{order_id}")
         try:
-            # ValidationError puede venir del payload crudo o del dominio (por ejemplo, un status desconocido).
+            # ValidationError can come from the raw payload or from the domain (e.g. an unknown status).
             return MeliOrder.model_validate(payload).to_domain()
         except ValidationError as exc:
             raise InvalidExternalResponseError(

@@ -20,7 +20,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             base_url=settings.meli_api_url,
             timeout=settings.meli_timeout_seconds,
         )
-        # Acá se arrancan los workers (src/workers/) y se detienen después del yield.
+        # Workers (src/workers/) are started here and stopped after the yield.
         yield
         await app.state.http.aclose()
 

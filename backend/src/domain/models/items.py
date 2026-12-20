@@ -29,6 +29,6 @@ class Item(BaseModel):
     id: str
     title: str
     status: ItemStatus
-    sku: str | None  # puede faltar
+    sku: str | None  # may be missing
     available_quantity: int = Field(ge=0)
     variations: list[ItemVariation]

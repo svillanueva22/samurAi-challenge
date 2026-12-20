@@ -6,7 +6,7 @@ import httpx
 
 from src.shared.exceptions import ExternalAPIError, InvalidExternalResponseError, NotFoundError
 
-# 429 (rate limit) y 5xx son transitorios: tiene sentido reintentar.
+# 429 (rate limit) and 5xx are transient: retrying makes sense.
 _TRANSIENT_STATUS = 429
 
 

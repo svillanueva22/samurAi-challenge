@@ -19,7 +19,7 @@ class MarketplaceNotification(BaseModel):
     user_id: int
     topic: str
     application_id: int
-    attempts: int = Field(ge=1)  # intentos de entrega del marketplace, no los nuestros
+    attempts: int = Field(ge=1)  # marketplace delivery attempts, not ours
     sent: AwareDatetime
     received: AwareDatetime
 
@@ -45,7 +45,7 @@ class QueuedNotification(BaseModel):
 
     notification: MarketplaceNotification
     status: NotificationStatus
-    attempts: int = Field(ge=0)  # nuestros intentos de procesarla
+    attempts: int = Field(ge=0)  # our attempts to process it
 
 
 class ReceiveResult(StrEnum):
@@ -62,7 +62,7 @@ class ProcessOutcome(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     notification_id: str
-    status: NotificationStatus  # el estado en que quedó la notificación
+    status: NotificationStatus  # the status the notification ended up in
     upsert: UpsertResult | None = None
     next_attempt_at: AwareDatetime | None = None
     error: str | None = None

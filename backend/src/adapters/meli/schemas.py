@@ -42,7 +42,7 @@ class MeliOrder(BaseModel):
     currency_id: str
     order_items: list[MeliOrderItem]
     shipping: MeliShipping | None = None
-    shipping_details: MeliShippingDetails | None = None  # en la API real se pide con GET /shipments/{id}
+    shipping_details: MeliShippingDetails | None = None  # in the real API it's fetched with GET /shipments/{id}
 
     def to_domain(self) -> Order:
         return Order(
@@ -71,7 +71,7 @@ class MeliOrder(BaseModel):
 
 class MeliItemVariation(BaseModel):
     id: int
-    seller_custom_field: str | None = None  # SKU de la variación
+    seller_custom_field: str | None = None  # variation SKU
     available_quantity: int
 
 
@@ -79,7 +79,7 @@ class MeliItem(BaseModel):
     id: str
     title: str
     status: str
-    seller_custom_field: str | None = None  # SKU del ítem
+    seller_custom_field: str | None = None  # item SKU
     available_quantity: int
     variations: list[MeliItemVariation] = []
 

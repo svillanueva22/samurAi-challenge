@@ -42,8 +42,8 @@ class SqliteNotificationsAdapter(NotificationsPort):
 
     async def claim_next(self, now: datetime, lease: timedelta) -> QueuedNotification | None:
         now_db = to_db_datetime(now)
-        # Un solo UPDATE ... RETURNING: elegir y tomar la notificación es atómico, así
-        # dos workers nunca toman la misma.
+        # A single UPDATE ... RETURNING: picking and claiming the notification is atomic,
+        # so two workers never claim the same one.
         async with transaction(self._db):
             cursor = await self._db.execute(
                 "UPDATE notifications"
