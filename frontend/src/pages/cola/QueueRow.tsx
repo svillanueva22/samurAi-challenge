@@ -2,7 +2,7 @@ import type { QueuedOrder } from '../../api/types'
 import { formatDateTime, logisticLabel } from '../../lib/format'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
-import { dispatchButtonId } from './focusIds'
+import { dispatchButtonId, keepButtonId, removeButtonId } from './focusIds'
 
 interface QueueRowProps {
   order: QueuedOrder
@@ -46,7 +46,13 @@ export function QueueRow({
               <Button variant="deep" size="sm" disabled={busy} onClick={onRemove}>
                 Sí, sacar
               </Button>
-              <Button variant="line" size="sm" disabled={busy} onClick={onKeep}>
+              <Button
+                id={keepButtonId(order.id)}
+                variant="line"
+                size="sm"
+                disabled={busy}
+                onClick={onKeep}
+              >
                 Dejarla
               </Button>
             </>
@@ -62,6 +68,7 @@ export function QueueRow({
                 Despachada
               </Button>
               <IconButton
+                id={removeButtonId(order.id)}
                 icon="x"
                 shape="square"
                 label={`Sacar la orden ${order.id} de la cola`}

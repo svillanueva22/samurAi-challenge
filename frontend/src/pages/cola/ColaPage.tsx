@@ -11,7 +11,14 @@ import { EmptyState } from '../../ui/EmptyState'
 import { ErrorState } from '../../ui/ErrorState'
 import { LoadingState } from '../../ui/LoadingState'
 import { PageHeader } from '../../ui/PageHeader'
-import { dispatchButtonId, EMPTY_ACTION_ID, NEXT_KEEP_ID, NEXT_REMOVE_ID } from './focusIds'
+import {
+  dispatchButtonId,
+  EMPTY_ACTION_ID,
+  keepButtonId,
+  NEXT_KEEP_ID,
+  NEXT_REMOVE_ID,
+  removeButtonId,
+} from './focusIds'
 import { GROUPS } from './groups'
 import { queueSummary, queueTitle } from './headline'
 import { NextOrderWindow } from './NextOrderWindow'
@@ -156,8 +163,14 @@ export function ColaPage() {
                 confirmingId={confirming?.place === 'row' ? confirming.orderId : null}
                 busyIds={busyIds}
                 onDispatch={dispatchOrder}
-                onAskRemove={(order) => setConfirming({ orderId: order.id, place: 'row' })}
-                onKeep={() => setConfirming(null)}
+                onAskRemove={(order) => {
+                  focusTarget.current = keepButtonId(order.id)
+                  setConfirming({ orderId: order.id, place: 'row' })
+                }}
+                onKeep={(order) => {
+                  focusTarget.current = removeButtonId(order.id)
+                  setConfirming(null)
+                }}
                 onRemove={removeOrder}
               />
             )

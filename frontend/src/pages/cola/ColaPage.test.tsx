@@ -79,9 +79,12 @@ it('removing asks for confirmation and keeping the order does not call the servi
   renderApp('/')
 
   await user.click(await screen.findByRole('button', { name: 'Sacar la orden 101 de la cola' }))
+
+  expect(screen.getByRole('button', { name: 'Dejarla' })).toHaveFocus()
+
   await user.click(screen.getByRole('button', { name: 'Dejarla' }))
 
-  expect(screen.getByRole('button', { name: 'Sacar la orden 101 de la cola' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Sacar la orden 101 de la cola' })).toHaveFocus()
   expect(deletes).toBe(0)
 })
 

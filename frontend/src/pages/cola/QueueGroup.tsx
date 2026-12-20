@@ -16,7 +16,7 @@ interface QueueGroupProps {
   busyIds: number[]
   onDispatch: (order: QueuedOrder) => void
   onAskRemove: (order: QueuedOrder) => void
-  onKeep: () => void
+  onKeep: (order: QueuedOrder) => void
   onRemove: (order: QueuedOrder) => void
 }
 
@@ -85,7 +85,7 @@ export function QueueGroup({
                 busy={busyIds.includes(order.id)}
                 onDispatch={() => onDispatch(order)}
                 onAskRemove={() => onAskRemove(order)}
-                onKeep={onKeep}
+                onKeep={() => onKeep(order)}
                 onRemove={() => onRemove(order)}
               />
             ))}
