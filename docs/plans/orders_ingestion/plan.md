@@ -255,14 +255,21 @@ También se saca de la cabecera de `schema.sql` la convención "toda tabla lleva
 
 ### El upsert, en una transacción `BEGIN IMMEDIATE`
 
-```sql
-INSERT INTO orders (...) VALUES (...)
-ON CONFLICT (id) DO UPDATE SET ... WHERE excluded.last_updated > orders.last_updated;
-```
+1. `SELECT last_updated FROM orders WHERE id = ?`.
+2. Si existe y el guardado es `>=` al que llega → `SKIPPED`, sin tocar nada.
+3. Si no existe → `INSERT` (`CREATED`); si existe y es anterior → `UPDATE` (`UPDATED`).
+4. `DELETE` de los ítems de la orden e `INSERT` de los nuevos.
 
-- `changes() = 0` → `SKIPPED`, y no se tocan los ítems.
-- Si hubo cambios, se distingue `CREATED` de `UPDATED` según si la fila existía antes: se lee `last_updated` al principio de la misma transacción.
-- Después se borran los ítems de la orden y se insertan los nuevos.
+`BEGIN IMMEDIATE` toma el lock de escritura al empezar, así que leer la versión guardada y escribir son atómicos: dos upserts de la misma orden no se pisan.
+
+### Lecturas consistentes
+
+`list_orders` hace el `COUNT`, el `SELECT` de la página y el de sus ítems dentro de `read_transaction` (nuevo en `database.py`): un `BEGIN` deferred que no toma el lock de escritura y, en WAL, ve un único snapshot. Así el total y la página no se contradicen si entra un upsert en el medio.
+
+### Cola: detalles de implementación
+
+- `claim_next` es un solo `UPDATE ... WHERE id = (SELECT ... ORDER BY enqueued_at, id LIMIT 1) RETURNING ...`: elegir y tomar la notificación es atómico. FIFO por `enqueued_at`.
+- `mark_done`, `mark_discarded`, `schedule_retry` y `mark_failed` lanzan `NotFoundError` si el id no existe, en vez de no hacer nada en silencio.
 
 ## Servicios
 
@@ -364,7 +371,7 @@ NOTIFICATION_LEASE_SECONDS=30
 
 ## Tests (según la skill `testing`)
 
-### `tests/adapters/meli/` (respx)
+### `tests/adapters/meli/` (respx) ✅
 
 Las fixtures JSON se copian de `meli-challenge-fixtures`:
 - `order_single_item.json` (481),
@@ -373,28 +380,33 @@ Las fixtures JSON se copian de `meli-challenge-fixtures`:
 - `order_not_paid.json` (484, sin `date_closed`),
 - `item_with_variations.json`,
 - `item_without_variations.json`,
-- `order_invalid.json` (le falta `status`).
+- `order_missing_status.json` (481 sin `status`) y `order_unknown_status.json` (481 con `status: on_hold`).
 
 Tests de `get_order`:
 - `test_get_order_when_order_exists_returns_order`: 481, `EXPECTED` completo.
-- `test_get_order_when_order_has_two_items_returns_all_items`: 483.
+- `test_get_order_when_order_has_two_items_with_same_sku_returns_all_items`: 483.
 - `test_get_order_when_item_has_no_sku_returns_item_with_null_sku`: 492.
 - `test_get_order_when_order_is_not_paid_returns_null_date_closed`: 484.
 - `test_get_order_when_api_returns_404_raises_not_found_error`.
 - `test_get_order_when_api_returns_500_raises_external_api_error`.
 - `test_get_order_when_api_returns_429_raises_external_api_error`.
 - `test_get_order_when_request_times_out_raises_external_api_error`.
+- `test_get_order_when_connection_fails_raises_external_api_error`.
 - `test_get_order_when_api_returns_401_raises_invalid_external_response_error`.
-- `test_get_order_when_payload_is_invalid_raises_invalid_external_response_error`.
+- `test_get_order_when_body_is_not_json_raises_invalid_external_response_error`.
+- `test_get_order_when_payload_misses_a_field_raises_invalid_external_response_error`.
+- `test_get_order_when_status_is_unknown_raises_invalid_external_response_error`.
 
 `test_orders_adapter.py` (`MeliOrdersAdapter.get_order`) y `test_items_adapter.py` (`MeliItemsAdapter.get_item`: el ítem con variaciones, el ítem sin variaciones, 404 y 500).
 
-### `tests/adapters/sqlite/`
+### `tests/adapters/sqlite/` ✅
 
 Se carga `initial-data.sql` con:
-- unas 7 órdenes con combinaciones de `status` y `logistic_type`, para cubrir los 8 escenarios de paginación con `PAGE_SIZE = 2`,
+- 8 órdenes (101 a 108) con combinaciones de `status` y `logistic_type`, para cubrir los 8 escenarios de paginación con `PAGE_SIZE = 2`. Incluye una con dos ítems del mismo SKU, una sin SKU, una sin `date_closed`, una con montos con centavos y una sin envío (`logistic_type` NULL),
 - sus ítems,
 - notificaciones en cada estado: `pending` lista, `pending` con `next_attempt_at` futuro, `processing` con lease vencido, `processing` con lease vigente, `done`.
+
+Los escenarios 4 y 8 ("segunda página fuera de rango") se prueban pidiendo una página muy posterior a la última (99), porque sin filtros el dataset tiene más de `PAGE_SIZE` órdenes.
 
 **Conflicto con la skill:** el escenario 1 de paginación ("sin filtros, sin resultados") no se puede dar con un dataset fijo no vacío, porque no hay un scope obligatorio como en el proyecto de origen de la skill. Lo resolvemos con una fixture `empty_connection`, que crea solo el schema. No inserta nada en Arrange, así que no rompe la regla.
 
@@ -417,7 +429,7 @@ Se carga `initial-data.sql` con:
   - saltea las de `next_attempt_at` futuro,
   - retoma una `processing` con lease vencido,
   - devuelve `None` si no hay ninguna lista.
-- `mark_done`, `mark_discarded`, `schedule_retry` y `mark_failed`: cada uno verifica todas las columnas que escribe.
+- `mark_done`, `mark_discarded`, `schedule_retry` y `mark_failed`: cada uno verifica todas las columnas que escribe, y tiene su test de id inexistente (`NotFoundError`).
 
 ### `tests/shared/test_pagination.py` (funciones puras) ✅
 
@@ -457,8 +469,8 @@ Comando: `cd backend && pytest`.
 1. ✅ **Dominio:**
    - `Page[T]`, `InvalidExternalResponseError` (y su 502 en `error_handlers`),
    - los modelos y los ports (por entidad de dominio, agnósticos al proveedor).
-2. **Adapter de Meli:** `schemas.py`, `http.py`, `orders_adapter.py` e `items_adapter.py`, con sus fixtures JSON y tests.
-3. **Adapters de SQLite:**
+2. ✅ **Adapter de Meli:** `schemas.py`, `http.py`, `orders_adapter.py` e `items_adapter.py`, con sus fixtures JSON y tests.
+3. ✅ **Adapters de SQLite:**
    - `schema.sql`, `initial-data.sql` y `empty_connection`,
    - `SqliteOrdersAdapter` y `SqliteNotificationsAdapter`, con sus tests.
 4. **Servicios:** `NotificationsService` y `OrdersService`, con sus tests.
