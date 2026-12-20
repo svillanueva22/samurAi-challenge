@@ -325,7 +325,7 @@ Usa solo los ports de stock (`StockPort` y `WarehouseStockPort`). El catálogo l
 - **`GET /alerts?resolved=`** → array de `Alert` paginado, por `created_at DESC, id DESC`.
 - **`GET /orders`** suma `stock_status` en cada orden.
 
-En las respuestas la variación expone `marketplace_variation_id` como `id`; nuestro id interno no sale del adapter.
+Las rutas devuelven los modelos de dominio tal cual (como `GET /orders`): la variación expone `marketplace_variation_id`. Nuestros ids internos (`variations.id`, `products.id`) no salen de los adapters.
 
 ## Settings nuevas (`.env.example`)
 
@@ -412,12 +412,17 @@ Fixtures JSON copiadas de `meli-challenge-fixtures` (`items.json` y `stock.json`
    - Un `ConflictError` que sobrevive a los 3 intentos de `StockService` deja la notificación en `failed`, no se reintenta: la orden ya quedó guardada, así que un reintento daría `SKIPPED` y el stock no se aplicaría nunca. `failed` lo deja visible.
    - Movimientos, `paused_skus`, `reactivated_skus` y productos salen ordenados por SKU.
    - `config/dependencies.py` ya arma `StockService` y `PublicationsService`, con las rutas de los archivos como constantes temporales hasta el paso 5.
-5. **Arranque y API:** carga en el `lifespan` antes de arrancar el worker, settings, `.env.example`, dependencias y las rutas `stock`, `items` y `alerts`.
-6. **Verificación manual y docs:** correr el mock y `fire` (como en la Etapa 1). Resultado esperado:
+5. ✅ **Arranque y API:** carga en el `lifespan` antes de arrancar el worker, settings, `.env.example`, dependencias y las rutas `stock`, `items` y `alerts`.
+   - El `lifespan` carga el stock (`_load_initial_stock`, con su propia conexión) después de `reset_database` y antes de arrancar el worker. Si falla, la app no arranca, y los `try/finally` anidados cierran el cliente http y la conexión del worker.
+   - `ITEMS_FILE_PATH` y `STOCK_FILE_PATH` tienen default relativo a `backend/`, que es desde donde se corre la app.
+6. ✅ **Verificación manual y docs:** correr el mock y `fire` (como en la Etapa 1). Resultado esperado:
    - Stock: REM-NEG-M 5, REM-NEG-L 4, GOR-001 24, ZAP-42 0, ZAP-43 2, BOT-500 0.
    - Pausadas: MLA…7 entera (BOT-500), MLA…6 entera (ZAP-42) y la variación 555001 de MLA…5. MLA…5 sigue activa.
    - `stock_status`: 485 `insufficient` (con una sola alerta abierta), 487 `fulfillment`, 491 `returned`, 492 `untracked`, 494 `counted_in_snapshot`, 484 `none` y el resto `deducted`.
    - README: modelo SKU ↔ publicaciones, cómo se garantiza el stock no negativo, sin SKU, `as_of`, la pausa solo local (el `PUT` a Meli) y el riesgo del lag del mock con la 491.
+
+   - ✅ Verificado con el mock en el puerto 8081 y la app en el 3001 (los puertos por defecto estaban en uso). Los 23 POST respondieron 200 y todo dio lo esperado: el stock de los 6 SKUs, las pausas (MLA…6 y MLA…7 enteras, la variación 555001 de MLA…5), el `stock_status` de las 15 órdenes y una sola alerta abierta, la de la 485 (BOT-500: pedido 1, disponible 0).
+   - ✅ README: variables nuevas, rutas, flujo con el stock, decisiones de la Etapa 2, "Qué está flojo" y "Qué haría con un día más".
 
 ## Para después (no entra en esta etapa)
 
