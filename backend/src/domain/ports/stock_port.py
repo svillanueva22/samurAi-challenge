@@ -7,7 +7,7 @@ class StockPort(ABC):
     """Productos (SKU y stock) y el ledger de movimientos, guardados por nosotros.
 
     Errores:
-        NotFoundError: `get_product` con un SKU que no existe.
+        NotFoundError: `get_product` o `record_movements` con un SKU que no existe.
         ConflictError: `record_movements` con un stock que cambió desde que se leyó.
     """
 

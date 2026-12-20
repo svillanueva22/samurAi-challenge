@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from src.domain.models.orders import Order, OrderFilters, UpsertResult
+from src.domain.models.orders import Order, OrderFilters, OrderStockStatus, UpsertResult
 from src.shared.pagination import Page
 
 
@@ -17,3 +17,8 @@ class OrdersPort(ABC):
     @abstractmethod
     async def list_orders(self, filters: OrderFilters, page: int, page_size: int) -> Page[Order]:
         """Órdenes por `date_created` descendente. Una `page` fuera de rango se ajusta a la última."""
+
+    @abstractmethod
+    async def set_stock_status(self, order_id: int, stock_status: OrderStockStatus) -> None:
+        """Guarda el efecto de la orden sobre el stock. Lanza `NotFoundError` si la orden no existe."""
+

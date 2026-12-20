@@ -9,7 +9,10 @@ class PublicationsPort(ABC):
 
     @abstractmethod
     async def create_publications(self, publications: list[Publication]) -> None:
-        """Guarda las publicaciones con sus variaciones."""
+        """Guarda las publicaciones con sus variaciones.
+
+        Lanza `NotFoundError`, sin guardar nada, si alguna variación tiene un SKU que no existe.
+        """
 
     @abstractmethod
     async def find_by_sku(self, sku: str) -> list[Publication]:

@@ -10,8 +10,10 @@ from src.domain.models.orders import (
     OrderFilters,
     OrderItem,
     OrderStatus,
+    OrderStockStatus,
     UpsertResult,
 )
+from src.shared.exceptions import NotFoundError
 from src.shared.pagination import Page
 from tests.adapters.sqlite.conftest import count_rows_where
 
@@ -34,6 +36,7 @@ def _order(
     shipping_id: int | None,
     logistic_type: LogisticType | None,
     items: list[OrderItem],
+    stock_status: OrderStockStatus = OrderStockStatus.NONE,
 ) -> Order:
     return Order(
         id=id,
@@ -46,6 +49,7 @@ def _order(
         shipping_id=shipping_id,
         logistic_type=logistic_type,
         items=items,
+        stock_status=stock_status,
     )
 
 
@@ -60,21 +64,26 @@ def _item(item_id: str, variation_id: int | None, sku: str | None, title: str, q
     )
 
 
-# Mirror of initial-data.sql.
+# Mirror of initial-test-data.sql.
 DATASET = {
     101: _order(101, OrderStatus.PAID, _utc(10, 0), _utc(10, 5), _utc(10, 5), "37000", 5001, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")]),
+                [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")],
+                stock_status=OrderStockStatus.DEDUCTED),
     102: _order(102, OrderStatus.PAID, _utc(11, 0), _utc(11, 2), _utc(11, 2), "40400", 5002, LogisticType.CROSS_DOCKING,
                 [_item("MLA1100000002", None, "REM-NEG-M", "[REMERA_ENVIO_GRATIS]", 1, "21900"),
-                 _item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 1, "18500")]),
+                 _item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 1, "18500")],
+                stock_status=OrderStockStatus.INSUFFICIENT),
     103: _order(103, OrderStatus.CANCELLED, _utc(12, 0), _utc(12, 1), _utc(12, 40), "19600", 5003, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 2, "9800")]),
+                [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 2, "9800")],
+                stock_status=OrderStockStatus.RETURNED),
     104: _order(104, OrderStatus.PAID, _utc(13, 0), _utc(13, 1), _utc(13, 1), "3000", 5004, LogisticType.SELF_SERVICE,
-                [_item("MLA1100000008", None, None, "[LLAVERO]", 2, "1500")]),
+                [_item("MLA1100000008", None, None, "[LLAVERO]", 2, "1500")],
+                stock_status=OrderStockStatus.UNTRACKED),
     105: _order(105, OrderStatus.CONFIRMED, _utc(14, 0), None, _utc(14, 0), "29400", 5005, LogisticType.DROP_OFF,
                 [_item("MLA1100000004", None, "GOR-001", "[GORRA]", 3, "9800")]),
     106: _order(106, OrderStatus.PAID, _utc(15, 0), _utc(15, 1), _utc(15, 1), "129800", 5006, LogisticType.FULFILLMENT,
-                [_item("MLA1100000005", 555001, "ZAP-42", "[ZAPATILLA]", 2, "64900")]),
+                [_item("MLA1100000005", 555001, "ZAP-42", "[ZAPATILLA]", 2, "64900")],
+                stock_status=OrderStockStatus.FULFILLMENT),
     107: _order(107, OrderStatus.PAID, _utc(16, 0), _utc(16, 1), _utc(16, 1), "18500.50", 5007, LogisticType.SELF_SERVICE,
                 [_item("MLA1100000001", 111002, "REM-NEG-L", "[REMERA]", 1, "18500.50")]),
     108: _order(108, OrderStatus.PAID, _utc(17, 0), _utc(17, 1), _utc(17, 1), "9800", None, None,
@@ -112,9 +121,10 @@ async def test_upsert_when_order_is_new_returns_created(adapter, db):
     assert count_rows_where(
         db, ORDERS_TABLE,
         "id = ? AND status = ? AND date_created = ? AND date_closed = ? AND last_updated = ?"
-        " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?",
+        " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?"
+        " AND stock_status = ?",
         (NEW_ORDER_ID, "paid", "2026-10-20T18:00:00.000000Z", "2026-10-20T18:05:00.000000Z",
-         "2026-10-20T18:05:00.000000Z", "40400.25", "ARS", 5999, "drop_off"),
+         "2026-10-20T18:05:00.000000Z", "40400.25", "ARS", 5999, "drop_off", "none"),
     ) == 1
     assert count_rows_where(db, ORDER_ITEMS_TABLE, "order_id = ?", (NEW_ORDER_ID,)) == 2
     assert count_rows_where(
@@ -148,9 +158,10 @@ async def test_upsert_when_last_updated_is_newer_returns_updated(adapter, db):
     assert count_rows_where(
         db, ORDERS_TABLE,
         "id = ? AND status = ? AND date_created = ? AND date_closed = ? AND last_updated = ?"
-        " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?",
+        " AND total_amount = ? AND currency_id = ? AND shipping_id = ? AND logistic_type = ?"
+        " AND stock_status = ?",
         (CONFIRMED_ORDER_ID, "paid", "2026-10-20T14:00:00.000000Z", "2026-10-20T14:30:00.000000Z",
-         "2026-10-20T14:30:00.000000Z", "9800", "ARS", 5005, "drop_off"),
+         "2026-10-20T14:30:00.000000Z", "9800", "ARS", 5005, "drop_off", "none"),
     ) == 1
     # Items are replaced: the old one (quantity 3) is gone and only the new one remains.
     assert count_rows_where(db, ORDER_ITEMS_TABLE, "order_id = ?", (CONFIRMED_ORDER_ID,)) == 1
@@ -159,6 +170,26 @@ async def test_upsert_when_last_updated_is_newer_returns_updated(adapter, db):
         "order_id = ? AND position = 0 AND item_id = ? AND variation_id IS NULL AND sku = ?"
         " AND title = ? AND quantity = 1 AND unit_price = ?",
         (CONFIRMED_ORDER_ID, "MLA1100000004", "GOR-001", "[GORRA]", "9800"),
+    ) == 1
+
+
+async def test_upsert_when_order_has_stock_status_returns_updated_and_keeps_it(adapter, db):
+    # 1. Arrange
+    DEDUCTED_ORDER_ID = 101
+    ORDER = _order(
+        DEDUCTED_ORDER_ID, OrderStatus.PAID, _utc(10, 0), _utc(10, 5), _utc(10, 45), "37000", 5001,
+        LogisticType.SELF_SERVICE,
+        [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")],
+    )
+
+    # 2. Act
+    result = await adapter.upsert(ORDER)
+
+    # 3. Assert
+    assert result == UpsertResult.UPDATED
+    assert count_rows_where(
+        db, ORDERS_TABLE, "id = ? AND last_updated = ? AND stock_status = ?",
+        (DEDUCTED_ORDER_ID, "2026-10-20T10:45:00.000000Z", "deducted"),
     ) == 1
 
 
@@ -337,3 +368,32 @@ async def test_list_orders_when_filtered_by_status_and_logistic_type_returns_ord
 
     # 3. Assert
     assert result == EXPECTED
+
+
+# --- set_stock_status -------------------------------------------------------
+
+
+async def test_set_stock_status_when_order_exists_updates_it(adapter, db):
+    # 1. Arrange
+    INSUFFICIENT_ORDER_ID = 102
+    STOCK_STATUS = OrderStockStatus.DEDUCTED
+
+    # 2. Act
+    await adapter.set_stock_status(INSUFFICIENT_ORDER_ID, STOCK_STATUS)
+
+    # 3. Assert
+    assert count_rows_where(
+        db, ORDERS_TABLE, "id = ? AND stock_status = ?", (INSUFFICIENT_ORDER_ID, "deducted")
+    ) == 1
+    # The other orders keep theirs: only 101 stays deducted besides the updated one.
+    assert count_rows_where(db, ORDERS_TABLE, "stock_status = ?", ("deducted",)) == 2
+
+
+async def test_set_stock_status_when_order_does_not_exist_raises_not_found_error(adapter):
+    # 1. Arrange
+    MISSING_ORDER_ID = 999999
+    STOCK_STATUS = OrderStockStatus.DEDUCTED
+
+    # 2. Act / 3. Assert
+    with pytest.raises(NotFoundError):
+        await adapter.set_stock_status(MISSING_ORDER_ID, STOCK_STATUS)
