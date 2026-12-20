@@ -1,6 +1,6 @@
 # Mini panel de vendedor de Mercado Libre
 
-Servicio que recibe notificaciones de Mercado Libre por webhook, mantiene el estado de las órdenes y su stock y arma una cola de despacho. Un panel web (`frontend/`) muestra la cola, el stock, las órdenes y las ventas sin stock. El enunciado completo está en [`ENUNCIADO.md`](ENUNCIADO.md).
+Servicio que recibe notificaciones de Mercado Libre por webhook, mantiene el estado de las órdenes y su stock y arma una cola de despacho. Un panel web (`frontend/`) muestra la cola, el stock, las órdenes y las ventas sin stock.
 
 Stack del servicio: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx. Lint y formato con ruff.
 
@@ -84,13 +84,6 @@ python meli-challenge-fixtures/mock_meli.py fire --url http://127.0.0.1:3000/web
 Abrí **http://localhost:5173**. Antes de `fire` la cola y las órdenes están vacías y el stock ya está cargado. El panel vuelve a pedir los datos cada 10 segundos, así que las órdenes que llegan o se cancelan mientras corre `fire` aparecen solas.
 
 Para empezar de cero, reiniciá el servicio (recrea la base) y volvé a correr `fire`.
-
-### Problemas conocidos
-
-- **El panel no abre en `127.0.0.1:5173`.** En Windows, Vite escucha solo en `localhost` (IPv6). Abrilo en `http://localhost:5173`.
-- **El servicio no arranca: `seller_id Field required`.** Falta `backend/.env`. Pasa en un clone o en un worktree nuevo, porque `.env` no se versiona. Copiá `.env.example` como en [Instalación](#servicio).
-- **El servicio no arranca: `[Errno 10048] error while attempting to bind on address ('127.0.0.1', 3000)`.** Hay otro proceso en el puerto 3000, en general un uvicorn anterior. Para ver cuál es, `netstat -ano | findstr :3000` muestra su PID en la última columna. Cerralo o levantá el servicio en otro puerto y apuntá el panel ahí con `API_PROXY_TARGET`.
-- **Un segundo `npm run dev` falla con `Found another Vite dev process`.** Vite 8 no deja correr dos servidores de desarrollo del mismo proyecto. Usá el que ya está o, si necesitás dos (por ejemplo, contra servicios distintos), levantá el segundo desde `frontend/` con `npx vite --port 5174 --bypass-lock`.
 
 ### Tests
 
