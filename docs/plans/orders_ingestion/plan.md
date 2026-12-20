@@ -412,7 +412,7 @@ Tests de `get_order`:
 
 ### `tests/adapters/sqlite/` ✅
 
-Se carga `initial-data.sql` con:
+Se carga `initial-test-data.sql` con:
 - 8 órdenes (101 a 108) con combinaciones de `status` y `logistic_type`, para cubrir los 8 escenarios de paginación con `PAGE_SIZE = 2`. Incluye una con dos ítems del mismo SKU, una sin SKU, una sin `date_closed`, una con montos con centavos y una sin envío (`logistic_type` NULL),
 - sus ítems,
 - notificaciones en cada estado: `pending` lista, `pending` con `next_attempt_at` futuro, `processing` con lease vencido, `processing` con lease vigente, `done`.
@@ -488,7 +488,7 @@ Comando: `cd backend && pytest`.
    - los modelos y los ports (por entidad de dominio, agnósticos al proveedor).
 2. ✅ **Adapter de Meli:** `schemas.py`, `http.py`, `orders_adapter.py` e `items_adapter.py`, con sus fixtures JSON y tests.
 3. ✅ **Adapters de SQLite:**
-   - `schema.sql`, `initial-data.sql` y `empty_connection`,
+   - `schema.sql`, `initial-test-data.sql` y `empty_connection`,
    - `SqliteOrdersAdapter` y `SqliteNotificationsAdapter`, con sus tests.
 4. ✅ **Servicios:** `NotificationsService` y `OrdersService` (`sync_order` y `list_orders`), con sus tests.
 5. ✅ **Worker y API:**

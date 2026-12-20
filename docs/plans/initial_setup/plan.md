@@ -56,7 +56,7 @@ backend/
     │   ├── sqlite/
     │   │   ├── conftest.py              # base temporal con el schema.sql real + helpers de asserts
     │   │   ├── fixtures/
-    │   │   │   └── initial-data.sql     # dataset fijo (vacío hasta la Etapa 1)
+    │   │   │   └── initial-test-data.sql     # dataset fijo (vacío hasta la Etapa 1)
     │   │   └── test_database.py
     │   └── meli/
     │       ├── conftest.py              # httpx.AsyncClient + respx
@@ -131,7 +131,7 @@ Siguen la skill `testing`, adaptada de Supabase/Postgres a SQLite:
 
 **`tests/adapters/sqlite/conftest.py`:**
 - La base de test es SQLite real, no un mock, en un **archivo temporal nuevo por test**.
-- Se crea con el mismo `schema.sql` de producción (paridad de esquema) y después se carga `fixtures/initial-data.sql`.
+- Se crea con el mismo `schema.sql` de producción (paridad de esquema) y después se carga `fixtures/initial-test-data.sql`.
 - Fixtures:
   - `db_path`: la ruta de la base.
   - `connection`: conexión async creada con el mismo `connect()` de producción, para el adapter bajo test.
@@ -190,5 +190,5 @@ Las tomamos acá para que la estructura las soporte. El detalle va en el plan de
    - `GET /health`,
    - paquete `workers/`,
    - el `lifespan` completo.
-3. ✅ Tests: los conftest de `sqlite` y `meli`, `initial-data.sql` vacío y `test_database.py`. `pytest` en verde.
+3. ✅ Tests: los conftest de `sqlite` y `meli`, `initial-test-data.sql` vacío y `test_database.py`. `pytest` en verde.
 4. ✅ Verificación manual: `uvicorn main:app --port 3000` y `curl http://localhost:3000/health` responde `{"status": "ok"}`.
