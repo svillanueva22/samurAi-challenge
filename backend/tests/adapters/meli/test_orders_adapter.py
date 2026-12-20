@@ -10,7 +10,7 @@ from src.domain.models.orders import LogisticType, Order, OrderItem, OrderStatus
 from src.shared.exceptions import ExternalAPIError, InvalidExternalResponseError, NotFoundError
 from tests.adapters.meli.conftest import load_fixture
 
-# Meli devuelve las fechas con offset -04:00.
+# Meli returns dates with a -04:00 offset.
 MELI_TZ = timezone(timedelta(hours=-4))
 ORDER_ID = 2000006523481
 

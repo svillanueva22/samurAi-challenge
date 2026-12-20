@@ -60,7 +60,7 @@ def _item(item_id: str, variation_id: int | None, sku: str | None, title: str, q
     )
 
 
-# Espejo de initial-data.sql.
+# Mirror of initial-data.sql.
 DATASET = {
     101: _order(101, OrderStatus.PAID, _utc(10, 0), _utc(10, 5), _utc(10, 5), "37000", 5001, LogisticType.SELF_SERVICE,
                 [_item("MLA1100000001", 111001, "REM-NEG-M", "[REMERA]", 2, "18500")]),
@@ -152,7 +152,7 @@ async def test_upsert_when_last_updated_is_newer_returns_updated(adapter, db):
         (CONFIRMED_ORDER_ID, "paid", "2026-10-20T14:00:00.000000Z", "2026-10-20T14:30:00.000000Z",
          "2026-10-20T14:30:00.000000Z", "9800", "ARS", 5005, "drop_off"),
     ) == 1
-    # Los ítems se reemplazan: el viejo (quantity 3) ya no está y queda solo el nuevo.
+    # Items are replaced: the old one (quantity 3) is gone and only the new one remains.
     assert count_rows_where(db, ORDER_ITEMS_TABLE, "order_id = ?", (CONFIRMED_ORDER_ID,)) == 1
     assert count_rows_where(
         db, ORDER_ITEMS_TABLE,
@@ -165,7 +165,7 @@ async def test_upsert_when_last_updated_is_newer_returns_updated(adapter, db):
 async def test_upsert_when_last_updated_is_older_returns_skipped(adapter, db):
     # 1. Arrange
     CANCELLED_ORDER_ID = 103
-    # La versión paga (12:10) llega después de haber guardado la cancelada (12:40).
+    # The paid version (12:10) arrives after the cancelled one (12:40) was stored.
     ORDER = _order(
         CANCELLED_ORDER_ID, OrderStatus.PAID, _utc(12, 0), _utc(12, 1), _utc(12, 10), "19600", 5003,
         LogisticType.SELF_SERVICE,
@@ -210,7 +210,7 @@ async def test_upsert_when_last_updated_is_equal_returns_skipped(adapter, db):
     ) == 1
 
 
-# --- list_orders: los 8 escenarios de paginación ----------------------------
+# --- list_orders: the 8 pagination scenarios --------------------------------
 
 
 async def test_list_orders_when_there_are_no_orders_returns_empty_page(empty_connection):
@@ -312,7 +312,7 @@ async def test_list_orders_when_page_is_out_of_range_filtered_by_status_returns_
     assert result == EXPECTED
 
 
-# --- list_orders: otros filtros ------------------------------------------------
+# --- list_orders: other filters -----------------------------------------------
 
 
 async def test_list_orders_when_filtered_by_logistic_type_returns_matching_orders(adapter):

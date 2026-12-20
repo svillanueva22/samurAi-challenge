@@ -64,7 +64,7 @@ async def test_enqueue_when_notification_is_new_returns_true(adapter, db):
 async def test_enqueue_when_notification_already_exists_returns_false(adapter, db):
     # 1. Arrange
     DONE_ID = "done"
-    # Reintento del marketplace: mismo id, attempts mayor.
+    # Marketplace retry: same id, higher attempts.
     NOTIFICATION = MarketplaceNotification(
         id=DONE_ID,
         resource="/orders/106",
@@ -94,7 +94,7 @@ async def test_enqueue_when_notification_already_exists_returns_false(adapter, d
 
 async def test_claim_next_when_several_are_ready_returns_oldest_ready(adapter, db):
     # 1. Arrange
-    # pending-retry-later se encoló antes, pero su reintento todavía no venció.
+    # pending-retry-later was enqueued earlier, but its retry isn't due yet.
     NOW = _utc(12, 2)
     EXPECTED = QueuedNotification(
         notification=MarketplaceNotification(
