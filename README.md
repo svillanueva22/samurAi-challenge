@@ -87,11 +87,21 @@ Para empezar de cero, reiniciá el servicio (recrea la base) y volvé a correr `
 
 ### Tests
 
+Todos, los del servicio y los del panel, con un solo comando desde la raíz (en bash):
+
+```bash
+./test.sh
+```
+
+Corre los dos aunque falle el primero y al final dice cuáles fallaron; si falla alguno, sale con error. No hace falta activar la venv: usa la de `backend/.venv`. Necesita la instalación de los dos hecha (la venv y `npm install`).
+
+Por separado:
+
 ```bash
 cd backend && pytest
 ```
 
-Corren contra un SQLite real (un archivo temporal nuevo por test, creado con el `schema.sql` de producción) y contra la API de Meli simulada con respx. No hace falta levantar el mock.
+Los del servicio corren contra un SQLite real (un archivo temporal nuevo por test, creado con el `schema.sql` de producción) y contra la API de Meli simulada con respx. No hace falta levantar el mock.
 
 ```bash
 cd frontend && npm test              # una corrida

@@ -13,7 +13,8 @@ Desafío técnico de `ENUNCIADO.md`: un mini panel de vendedor de Mercado Libre.
 ## Comandos
 
 ```bash
-cd backend && pytest                    # todos los tests; la venv está en backend/.venv
+./test.sh                               # todos los tests, del servicio y del panel, desde la raíz
+cd backend && pytest                    # solo los del servicio; la venv está en backend/.venv
 cd backend && ruff check --fix . && ruff format .   # lint y formato; tienen que quedar limpios
 cd backend && uvicorn main:app --port 3000
 python meli-challenge-fixtures/mock_meli.py serve
@@ -88,7 +89,7 @@ La skill se escribió para otro proyecto (Postgres/Supabase). Acá, su parte de 
 - El dataset fijo está en `tests/adapters/sqlite/fixtures/initial-test-data.sql`.
 - `count_rows_where` está en `tests/adapters/sqlite/conftest.py`.
 
-Se corren con un solo comando: `cd backend && pytest`.
+Se corren con un solo comando: `cd backend && pytest`. Para correrlos junto con los del panel, `./test.sh` desde la raíz.
 
 ## Forma de trabajo
 

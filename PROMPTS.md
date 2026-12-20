@@ -4,7 +4,7 @@
 
 - Usé modelos de Claude desde T3 Code, para el armado de los planes de implementación, armado de estructura, implementación y tests. 
 - En la Etapa 1, estuve más encima del agente implementador, revisando todos los archivos que proponía para commitear. Así pude detectar algunos errores y patrones incorrectos. A partir de esos comentarios y aclaraciones que le fui haciendo al agente, armé el AGENTS.md
-- A partir de la Etapa 2, me concentré más en los planes y dejé la implementación para que la delegue un agente orquestador a otros agentes workers. Cuando termina un worker, tanto el orquestador como yo revisamos el código y el orquestador corré los tests.
+- A partir de la Etapa 2, me concentré más en los planes y dejé la implementación para que la delegue un agente orquestador a otros agentes workers. Cuando termina un worker, tanto el orquestador como yo revisamos el código y el orquestador corre los tests.
 - Documenté los planes de cada feature en el directorio `/docs/plans/{feature}`. Me sirve para yo saber lo que está hecho y como referencia para los agentes. El único cuidado que hay que tener con esto es que te puede quedar un plan desactualizado o deprecado y puede ser engañoso para los agentes.
 
 ## Prompt Inicial (estructura de proyecto)
@@ -32,7 +32,7 @@ qué te parece? Hacemos los llamados al mock_meli y a nuestra BD de Sqlite en ad
 ### Resumen de la respuesta:
 - Aprobó la estructura (programación contra interfaces, abstracción de proveedores, lógica de negocio en servicio)
 - Propuso que `/shared` sea solo para "excepciones/errores comunes y tipos base agnósticos al dominio". Le di el OK
-- Se confundió sobre las fuentes de los datos (archivos estáticos o mock_meli), le pregunté de donde había sacado e iteró de nuevo leyendo de nuevo el enunciado, esta vez correctamente
+- Se confundió sobre las fuentes de los datos (archivos estáticos o mock_meli), le pregunté de dónde lo había sacado e iteró de nuevo leyendo de nuevo el enunciado, esta vez correctamente
 - Le hice algunas aclaraciones más, sobre todo aclarando que su tarea era solo armar el setup inicial, no hacer todo el proyecto y arrancó
 
 ## Etapa 1
@@ -49,9 +49,9 @@ Lee la etapa 1, consultame cualquier duda o conflicto que te surga y armá un pl
 ```
 
 ### Resumen de la respuesta: 
-- En el plan inicial decidí hacer la BD para soportar muchos clients. El agente me preguntó como tratar eso en la ruta de nuestro GET /orders, y terminé decidiendo tomar el proyecto como una integración para un único usuario. Esto además porque todas las notifiaciones tienen el mismo user_id. 
-- Se decidió por GET /orders es paginado. 
-- Algunas preguntas más del agente y aclaraciones mias y armado de la primera versión del plan
+- En el plan inicial decidí hacer la BD para soportar muchos clientes. El agente me preguntó cómo tratar eso en la ruta de nuestro GET /orders, y terminé decidiendo tomar el proyecto como una integración para un único usuario. Esto además porque todas las notificaciones tienen el mismo user_id. 
+- Se decidió que GET /orders sea paginado. 
+- Algunas preguntas más del agente y aclaraciones mías y armado de la primera versión del plan
 
 ## Etapa 2
 
@@ -106,7 +106,7 @@ Hacer un análisis de mi propuesta, revisar contra el enunciado y el código y s
 - Propuso calcular la fecha de despacho en una función encapsulada. `date_closed` se guarda en UTC, y `required_dispatch_date` queda como el día del calendario argentino (UTC-3) derivado de ese `date_closed`.
 - Propuso que el despacho no escriba `dispatched` ni `cancelled` en `orders.status`, y que guarde hechos propios (`dispatched_at` y `dispatch_removed_at`) que los updates de Meli no pisan, igual que ya pasaba con `stock_status`. Además, demostró por qué el `DELETE` no era redundante.
 - Propuso la estructura de la cola con un índice parcial sobre `orders` para que sea O(log n)
-- Propuso una tabla `dispatches` nueva en el esquema, que duplicaba información de orders, solo para seguir el patrón del AGENTS.md que dice que un servicio solo puede llamar al adapter de su dominio, y si no debe llamar a otro servicio. Estaba creando un `DispatchService`, cuyo comportamiento le dije de meter dentro del `OrderService`. Tal vez si el comportamiento de los despachos sigue creciendo, un servicio aparte sería mejor, y la tabla despachos debería ser satélite a la tabla orders. El tema es que el índice estaría divido en dos tablas que no es ideal. O en realidad se podría tener un DispatchService con su propio port y listo.
+- Propuso una tabla `dispatches` nueva en el esquema, que duplicaba información de orders, solo para seguir el patrón del AGENTS.md que dice que un servicio solo puede llamar al adapter de su dominio, y si no debe llamar a otro servicio. Estaba creando un `DispatchService`, cuyo comportamiento le dije de meter dentro del `OrdersService`. Tal vez si el comportamiento de los despachos sigue creciendo, un servicio aparte sería mejor, y la tabla despachos debería ser satélite a la tabla orders. El tema es que el índice estaría dividido en dos tablas que no es ideal. O en realidad se podría tener un DispatchService con su propio port y listo.
 
 ## Etapa 4 - Revisión de Tests
 
@@ -129,7 +129,7 @@ No te concentres en la cobertura de los tests, si no simplemente en que se prube
 
 - *Aclaración*: Armé un Design System basado en la landing de SamurAI, le pasé el enunciado a Claude Design y me armó las vistas y el prompt para pasarle a Claude Code en T3 Code para que lance un agente orquestador que cree los endpoints, arme la estructura del frontend y después paralelice el diseño de las vistas.
 
-### Prompt que me dió Claude Code:
+### Prompt que me dio Claude Code:
 
 ```
 Prompt para el agente orquestador: front del mini panel de vendedor Meli
