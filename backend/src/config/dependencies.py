@@ -1,6 +1,5 @@
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Annotated
 
 import aiosqlite
@@ -23,11 +22,6 @@ from src.services.orders_service import OrdersService
 from src.services.publications_service import PublicationsService
 from src.services.stock_service import StockService
 
-# TODO(step 5): move to settings (ITEMS_FILE_PATH / STOCK_FILE_PATH). Only the startup load
-# reads these files, and it isn't wired yet.
-_ITEMS_FILE_PATH = Path("../meli-challenge-fixtures/items.json")
-_STOCK_FILE_PATH = Path("../meli-challenge-fixtures/stock.json")
-
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
@@ -36,18 +30,24 @@ def utc_now() -> datetime:
 # --- Composition: shared by request dependencies and the lifespan's worker ---
 
 
-def build_publications_service(db: aiosqlite.Connection) -> PublicationsService:
+def build_publications_service(
+    db: aiosqlite.Connection, settings: Settings
+) -> PublicationsService:
     return PublicationsService(
-        SqlitePublicationsAdapter(db), MeliPublicationsFileAdapter(_ITEMS_FILE_PATH)
+        SqlitePublicationsAdapter(db), MeliPublicationsFileAdapter(settings.items_file_path)
     )
+
+
+def build_alerts_service(db: aiosqlite.Connection) -> AlertsService:
+    return AlertsService(SqliteAlertsAdapter(db), clock=utc_now)
 
 
 def build_stock_service(db: aiosqlite.Connection, settings: Settings) -> StockService:
     return StockService(
         SqliteStockAdapter(db),
-        JsonWarehouseStockAdapter(_STOCK_FILE_PATH),
-        build_publications_service(db),
-        AlertsService(SqliteAlertsAdapter(db), clock=utc_now),
+        JsonWarehouseStockAdapter(settings.stock_file_path),
+        build_publications_service(db, settings),
+        build_alerts_service(db),
         seller_id=settings.seller_id,
         clock=utc_now,
     )
@@ -124,5 +124,24 @@ def get_notifications_service(
     )
 
 
+def get_stock_service(
+    db: DbConnection, settings: Annotated[Settings, Depends(get_settings)]
+) -> StockService:
+    return build_stock_service(db, settings)
+
+
+def get_publications_service(
+    db: DbConnection, settings: Annotated[Settings, Depends(get_settings)]
+) -> PublicationsService:
+    return build_publications_service(db, settings)
+
+
+def get_alerts_service(db: DbConnection) -> AlertsService:
+    return build_alerts_service(db)
+
+
 OrdersServiceDep = Annotated[OrdersService, Depends(get_orders_service)]
 NotificationsServiceDep = Annotated[NotificationsService, Depends(get_notifications_service)]
+StockServiceDep = Annotated[StockService, Depends(get_stock_service)]
+PublicationsServiceDep = Annotated[PublicationsService, Depends(get_publications_service)]
+AlertsServiceDep = Annotated[AlertsService, Depends(get_alerts_service)]

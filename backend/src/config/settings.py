@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -8,6 +10,8 @@ class Settings(BaseSettings):
     meli_api_url: str = "http://localhost:8080"
     meli_timeout_seconds: float = Field(default=5.0, gt=0)
     db_path: str = "meli.db"
+    items_file_path: Path = Path("../meli-challenge-fixtures/items.json")
+    stock_file_path: Path = Path("../meli-challenge-fixtures/stock.json")
 
     # No default: a wrong seller id would silently ignore every notification.
     seller_id: int
