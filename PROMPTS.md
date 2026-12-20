@@ -364,12 +364,9 @@ Tipos, lint, tests y build del front en verde, y los tests del back también.
 El README alcanza para levantar todo desde cero.
 9\. Cómo empezar
 
-Leé el back y design/, y mostrame en pocas líneas: el contrato real, los endpoints que vas a agregar y cualquier contradicción con este prompt. Si no hay contradicciones que cambien el alcance, seguí con la Fase 0 sin esperar respuesta. [frontend-handoff.zip](t3-context://v1/file/file_a209336c-abae-47de-a4e7-5f0509a1e86f)
+Leé el back y design/, y mostrame en pocas líneas: el contrato real, los endpoints que vas a agregar y cualquier contradicción con este prompt. Si no hay contradicciones que cambien el alcance, seguí con la Fase 0 sin esperar respuesta. [frontend-handoff.zip]
 ```
 
-### Respuesta:
-
-```
 El thread [Etapa 5: frontend del panel de vendedor] arrancó como orquestador, con tu prompt. Lo reinicié con contexto limpio, así no arrastra mis instrucciones anteriores
 ```
 
