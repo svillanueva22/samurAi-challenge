@@ -158,7 +158,7 @@ SQLite usa un índice parcial solo si el `WHERE` de la consulta contiene los mis
 
 ## Servicio
 
-### `OrdersService(marketplace_orders, orders, stock_service, dispatch_timezone, flex_cutoff, clock)`
+### `OrdersService(marketplace_orders, orders, stock_service, *, dispatch_timezone, flex_cutoff, clock)`
 
 **`required_dispatch_date(logistic_type, date_closed, dispatch_timezone, flex_cutoff) -> date | None`**: función pura a nivel de módulo, con la regla de fecha. Devuelve `None` para los tipos que no entran a la cola.
 
@@ -229,10 +229,12 @@ Una zona horaria inválida hace fallar el arranque.
 - `fulfillment` → `None`.
 
 `sync_order`:
-- `paid` + `deducted` → `SyncResult` con la fecha.
+- `paid` + `deducted` → `SyncResult` con la fecha, calculada en hora argentina (`date_closed` de la 489).
 - `paid` + `untracked` y `paid` + `counted_in_snapshot` → con fecha.
 - `paid` + `insufficient` → fecha `None`.
 - `cancelled` → fecha `None`.
+- `paid` fulfillment → fecha `None`.
+- `paid` sin `date_closed` → fecha `None`.
 - `SKIPPED` → `stock_status` y fecha `None` (ya existe; se adapta).
 
 `mark_dispatched`:
@@ -242,7 +244,8 @@ Una zona horaria inválida hace fallar el arranque.
 - `cancelled` → `ConflictError`;
 - sin fecha → `NotFoundError`;
 - inexistente → `NotFoundError`;
-- el port da `ConflictError` y la relectura la muestra despachada → la orden despachada.
+- el port da `ConflictError` y la relectura la muestra despachada → la orden despachada;
+- el port da `ConflictError` dos veces → `ConflictError`.
 
 `remove_from_dispatch`:
 - en la cola → la orden con `dispatch_removed_at = NOW`;
@@ -250,7 +253,8 @@ Una zona horaria inválida hace fallar el arranque.
 - `cancelled` → la orden tal como estaba;
 - despachada → `ConflictError`;
 - sin fecha → `NotFoundError`;
-- inexistente → `NotFoundError`.
+- inexistente → `NotFoundError`;
+- el port da `ConflictError` y la relectura la muestra `cancelled` → la orden tal como se releyó.
 
 `next_dispatch` solo delega: no tiene test de service.
 
@@ -269,8 +273,16 @@ Una zona horaria inválida hace fallar el arranque.
    - Tests nuevos: `get_order` (con ítems y campos de despacho, con varios ítems, inexistente), `set_sync_effects` (escribe stock y fecha, fecha `None` queda `NULL`, con fecha previa no la pisa, inexistente), upsert que conserva los campos de despacho (despachada y sacada), `next_dispatch` (primera de la cola, cola vacía) y `mark_dispatched` / `remove_from_dispatch` (en la cola, un test por cada orden fuera de la cola con `ConflictError` sin escribir, inexistente). Por pedido del usuario, sin `parametrize`: un test escrito por caso. `to_db_date` / `from_db_date` en `test_database.py`.
    - `EXPLAIN QUERY PLAN` verificado con un script descartable contra una base creada con `schema.sql`: usa el índice parcial y no arma `TEMP B-TREE`.
 
-3. **Servicio:** `SyncResult.required_dispatch_date`, el constructor nuevo de `OrdersService` (y su armado en `dependencies.py`), `sync_order` encola, `mark_dispatched` y `remove_from_dispatch`, con sus tests.
-4. **API:** `routes/dispatch.py` y su registro en la app.
+3. ✅ **Servicio:** `SyncResult.required_dispatch_date`, el constructor nuevo de `OrdersService` (y su armado en `dependencies.py`), `sync_order` encola, `mark_dispatched` y `remove_from_dispatch`, con sus tests.
+   - `SyncResult.required_dispatch_date` es obligatorio (sin default), para que ninguna construcción lo omita sin darse cuenta. Se adaptaron las construcciones de `sync_order` y de `test_notifications_service.py`.
+   - Constructor: `OrdersService(marketplace_orders, orders, stock_service, *, dispatch_timezone: tzinfo, flex_cutoff: time, clock)`. La configuración va como keyword-only, igual que en `StockService` y `NotificationsService`. `build_orders_service` pasa `ZoneInfo(settings.dispatch_timezone)`, `settings.flex_cutoff` y `utc_now`; no hay otro lugar que lo arme.
+   - `sync_order`: `_dispatch_date` aplica la regla de entrada (`paid` y `stock_status` en `_QUEUEABLE_STOCK_STATUSES`) antes de llamar a la función pura. Una orden `paid` sin `date_closed` devuelve `None` con un warning, sin llegar a la función pura (que no acepta `None`).
+   - `mark_dispatched` y `remove_from_dispatch` comparten `_leave_queue(order_id, needs_write, write, written_field)`: lee, lanza `NotFoundError` si `required_dispatch_date` es `None`, aplica las reglas del método y escribe. Las reglas son funciones de módulo (`_needs_dispatch`, `_needs_removal`) que devuelven `False` (camino idempotente, sin escribir), `True` (hay que escribir) o lanzan `ConflictError`. El `try/except ConflictError` envuelve solo la escritura del port, así que un `ConflictError` de las reglas no dispara la relectura. Son dos intentos (`_QUEUE_TRANSITION_ATTEMPTS = 2`): el segundo conflicto se propaga.
+   - El `now` del resultado es el mismo que se escribió: `order.model_copy(update={campo: now})`.
+   - Tests nuevos, uno por caso, sin `parametrize`. `sync_order`: `deducted` con el `date_closed` de la 489 (`13:05-04:00` → el 21; leído en `-04:00` daría el 20), `untracked`, `counted_in_snapshot`, `insufficient`, `cancelled`, fulfillment, `paid` sin `date_closed`, `SKIPPED` (adaptado). `mark_dispatched`: en la cola, ya despachada, sacada, `cancelled`, sin fecha, inexistente, conflicto y relectura despachada, dos conflictos. `remove_from_dispatch`: en la cola, ya sacada, `cancelled`, despachada, sin fecha, inexistente, conflicto y relectura cancelada. Los casos "tal como estaba" usan un `dispatched_at` / `dispatch_removed_at` previo (`EARLIER`), distinto de `NOW`: si el servicio escribiera, el resultado no coincidiría.
+4. ✅ **API:** `routes/dispatch.py` y su registro en la app.
+   - `GET /dispatch/next` declara `response_model=Order` y `responses={204: ...}`; con la cola vacía devuelve `Response(status_code=204)` (sin body ni `Content-Length` con contenido). `DELETE` usa `status_code=204` y devuelve `None`: FastAPI no escribe body en un 204. Las rutas no tienen lógica: los `404` y `409` salen del servicio y los mapean los handlers existentes.
+   - Verificado con un script descartable (`TestClient` con lifespan): `next` en cola vacía da `204` con body vacío, `done` y `DELETE` de la orden 1 dan `404`, y `/openapi.json` lista `200` y `204` para `next`, `200` para `done` y `204` para `DELETE` (más el `422` de validación que agrega FastAPI). Sin tests de rutas, según la skill.
 5. **Verificación manual y docs:** correr el mock y `fire`, y después recorrer la cola con `next` y `done`. Resultado esperado:
    - **20/10:** 494 (pagada el 19/10 a las 23:30 ART), 481, 488.
    - **21/10:** 482, 483, 495, 486, 490, 492, 489, 493.

@@ -10,7 +10,7 @@ Servicio que recibe notificaciones de Mercado Libre por webhook, mantiene el est
 | 4. Tests, README y `PROMPTS.md` | Este README y los tests crecen con cada etapa |
 | 5. Front (opcional) | Pendiente |
 
-Stack: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx.
+Stack: Python 3.11+, FastAPI, Pydantic v2, SQLite (aiosqlite), httpx. Tests con pytest, pytest-asyncio y respx. Lint y formato con ruff.
 
 ## Cómo correrlo
 
@@ -67,6 +67,15 @@ cd backend && pytest
 ```
 
 Corren contra un SQLite real (un archivo temporal nuevo por test, creado con el `schema.sql` de producción) y contra la API de Meli simulada con respx. No hace falta levantar el mock.
+
+### Lint y formato
+
+```bash
+cd backend && ruff check . && ruff format --check .   # verificar
+cd backend && ruff check --fix . && ruff format .     # corregir
+```
+
+La configuración está en `backend/pyproject.toml` (`[tool.ruff]`): líneas de 100 caracteres y reglas de pycodestyle, pyflakes, isort, bugbear, pyupgrade, naming, datetimes sin zona, async y pytest, entre otras.
 
 ## API
 
