@@ -47,9 +47,13 @@ Se lanzaron juntos desde `11fe703`: Sonnet, un worktree por vista, cada uno con 
 
 ## Fase 2: integración
 
-1. Merge de las cuatro ramas, sin squash.
-2. Resolver los pedidos de cambio sobre el código compartido.
-3. Correr tipos, lint, tests y build del front, y también pytest y ruff del back.
+1. ✅ Merge de las cuatro ramas en `feat/frontend`, sin squash. Los worktrees de los subagentes arrancaron en `44902f5`; los cuatro rehicieron su rama desde `11fe703`.
+2. ✅ Resolver los pedidos de cambio sobre el código compartido:
+   - `Button` con `to` ahora pasa sus props al `Link`, como pedían Cola y Alertas.
+   - Se corrigió el "y 0 salen hoy" del resumen de la cola.
+   - Cola guarda el destino del foco en un ref, por el warning `set-state-in-effect`.
+   - Se agregó prettier, porque las vistas llegaron con dos estilos distintos.
+3. ✅ Correr tipos, lint, formato, tests (34) y build del front, y también pytest (277) y ruff del back.
 4. Prueba de punta a punta con mock, servicio, front y `fire`, en puertos propios.
 5. Actualizar el README: cómo levantar todo desde cero, decisiones y qué queda flojo.
 6. Escribir el resumen para el `PROMPTS.md` del autor.
